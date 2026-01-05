@@ -1,0 +1,49 @@
+package com.example.rickmortykmp.ui.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import kotlinx.serialization.Serializable
+import com.example.rickmortykmp.ui.screen.EpisodeDetailScreen
+import com.example.rickmortykmp.ui.screen.EpisodeListScreen
+
+@Serializable
+object EpisodeList
+
+@Serializable
+data class EpisodeDetail(val episodeId: Int)
+
+
+@Composable
+fun AppNavigation(
+    navController: NavHostController = rememberNavController()
+) {
+    NavHost(
+        navController = navController,
+        startDestination = EpisodeList
+    ) {
+        composable<EpisodeList> {
+            EpisodeListScreen(
+                onEpisodeClick = { episodeId ->
+                    navController.navigate(EpisodeDetail(episodeId))
+                }
+            )
+        }
+
+        composable<EpisodeDetail> { backStackEntry ->
+            val args = backStackEntry.toRoute<EpisodeDetail>()
+            EpisodeDetailScreen(
+                episodeId = args.episodeId,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToEpisode = { targetId ->
+                    navController.navigate(EpisodeDetail(targetId))
+                }
+            )
+        }
+    }
+}
+
+
