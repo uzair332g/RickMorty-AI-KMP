@@ -1,6 +1,5 @@
 package com.example.rickmortykmp.domain.model
 
-import androidx.compose.foundation.pager.PageInfo
 
 data class EpisodeResponse(
     val info: PageInfo,
