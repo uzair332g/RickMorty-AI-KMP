@@ -27,12 +27,16 @@ class EpisodeListViewModel : ViewModel() {
         viewModelScope.launch {
             _uiState.value = EpisodeListUIState.Loading(isRefreshing = isRefreshing)
             _uiState.value = EpisodeListUIState.Success(
-                episodes = mockEpisodes, //will replace with GetEpisodesUseCase
+                episodesBySeason = mockEpisodes.groupBySeason(), //will replace with GetEpisodesUseCase
                 hasMore = false
             )
         }
     }
 }
+
+internal fun List<Episode>.groupBySeason(): Map<Int, List<Episode>> =
+    groupBy { it.episodeCode.substringAfter("S").substringBefore("E").toIntOrNull() ?: 0 }
+        .entries.sortedBy { it.key }.associate { it.key to it.value }
 
 // remova below after api integration!
 private val mockEpisodes = listOf(

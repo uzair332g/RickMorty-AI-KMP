@@ -1,21 +1,272 @@
 package com.example.rickmortykmp.ui.screen
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.rickmortykmp.domain.model.Episode
+import com.example.rickmortykmp.presentation.model.EpisodeListUIState
+import com.example.rickmortykmp.presentation.viewmodel.EpisodeListViewModel
+import com.example.rickmortykmp.presentation.viewmodel.groupBySeason
+import com.example.rickmortykmp.ui.component.EmptyStateView
+import com.example.rickmortykmp.ui.component.ErrorStateView
+import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
 
 @Composable
 fun EpisodeListScreen(
-    onEpisodeClick: (Int) -> Unit
+    onEpisodeClick: (Int) -> Unit,
+    // replace with koinViewModel once ViewModel is reg in AppModule
+    viewModel: EpisodeListViewModel = viewModel()
 ) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Text("Episode List will be here")
+    val uiState by viewModel.uiState.collectAsState()
+
+    EpisodeListScreenContent(
+        uiState = uiState,
+        onEpisodeClick = onEpisodeClick,
+        onRetry = viewModel::refresh
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EpisodeListScreenContent(
+    uiState: EpisodeListUIState,
+    onEpisodeClick: (Int) -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Rick and Morty") },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            )
+        },
+        modifier = modifier
+    ) { padding ->
+        when (uiState) {
+            is EpisodeListUIState.Initial,
+            is EpisodeListUIState.Loading -> Box(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentAlignment = Alignment.Center
+            ) { CircularProgressIndicator() }
+
+            is EpisodeListUIState.Success -> {
+                if (uiState.episodesBySeason.isEmpty()) {
+                    EmptyStateView(
+                        message = "No episodes found",
+                        modifier = Modifier.padding(padding)
+                    )
+                } else {
+                    EpisodeList(
+                        episodesBySeason = uiState.episodesBySeason,
+                        onEpisodeClick = onEpisodeClick,
+                        modifier = Modifier.padding(padding)
+                    )
+                }
+            }
+
+            is EpisodeListUIState.Error -> ErrorStateView(
+                title = "Unable to load episodes",
+                message = uiState.message,
+                onRetry = onRetry,
+                modifier = Modifier.padding(padding)
+            )
+        }
     }
 }
 
+@Composable
+private fun EpisodeList(
+    episodesBySeason: Map<Int, List<Episode>>,
+    onEpisodeClick: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+        contentPadding = PaddingValues(vertical = 16.dp)
+    ) {
+        items(episodesBySeason.entries.toList()) { (season, seasonEpisodes) ->
+            SeasonRow(
+                seasonNumber = season,
+                episodes = seasonEpisodes,
+                onEpisodeClick = onEpisodeClick
+            )
+        }
+
+        item {
+            Text(
+                text = "End of seasons! 🎬",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        item { Spacer(Modifier.height(16.dp)) }
+    }
+}
+
+@Composable
+private fun SeasonRow(
+    seasonNumber: Int,
+    episodes: List<Episode>,
+    onEpisodeClick: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Season $seasonNumber",
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                shape = MaterialTheme.shapes.small
+            ) {
+                Text(
+                    text = "${episodes.size} episodes",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                )
+            }
+        }
+
+
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(episodes) { episode ->
+                LandscapeEpisodeCard(
+                    episode = episode,
+                    onClick = { onEpisodeClick(episode.id) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LandscapeEpisodeCard(
+    episode: Episode,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val cardWidth = 200.dp
+    val cardHeight = 120.dp
+
+    Card(
+        modifier = modifier
+            .width(cardWidth)
+            .height(cardHeight)
+            .clickable(onClickLabel = "View episode details", onClick = onClick),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = MaterialTheme.shapes.small
+                ) {
+                    Text(
+                        text = episode.episodeCode,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = episode.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = episode.airDate,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun EpisodeListScreenPreview() {
+    val sampleEpisodes = listOf(
+        Episode(1, "Pilot", "December 2, 2013", "S01E01", emptyList(), ""),
+        Episode(3, "Anatomy Park", "December 16, 2013", "S01E03", emptyList(), ""),
+        Episode(4, "A Rickle in Time", "July 26, 2015", "S02E01", emptyList(), "")
+    )
+    RickAndMortyTheme {
+        EpisodeListScreenContent(
+            uiState = EpisodeListUIState.Success(episodesBySeason = sampleEpisodes.groupBySeason()),
+            onEpisodeClick = {},
+            onRetry = {}
+        )
+    }
+}

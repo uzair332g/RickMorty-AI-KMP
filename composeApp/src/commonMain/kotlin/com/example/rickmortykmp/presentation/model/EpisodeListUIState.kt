@@ -11,7 +11,7 @@ sealed class EpisodeListUIState {
     data class Loading(val isRefreshing: Boolean = false) : EpisodeListUIState()
 
     data class Success(
-        val episodes: List<Episode>,
+        val episodesBySeason: Map<Int, List<Episode>>,
         val hasMore: Boolean = false,
         val isLoadingMore: Boolean = false
     ) : EpisodeListUIState()
