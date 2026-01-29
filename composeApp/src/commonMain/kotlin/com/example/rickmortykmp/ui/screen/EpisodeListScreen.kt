@@ -34,7 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import org.koin.compose.viewmodel.koinViewModel
 import com.example.rickmortykmp.domain.model.Episode
 import com.example.rickmortykmp.presentation.model.EpisodeListUIState
 import com.example.rickmortykmp.presentation.viewmodel.EpisodeListViewModel
@@ -46,8 +46,7 @@ import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
 @Composable
 fun EpisodeListScreen(
     onEpisodeClick: (Int) -> Unit,
-    // replace with koinViewModel once ViewModel is reg in AppModule
-    viewModel: EpisodeListViewModel = viewModel()
+    viewModel: EpisodeListViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
 

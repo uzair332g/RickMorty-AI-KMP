@@ -3,14 +3,15 @@ package com.example.rickmortykmp.data.repository
 import com.example.rickmortykmp.data.mapper.toDomain
 import com.example.rickmortykmp.data.remote.RickAndMortyApi
 import com.example.rickmortykmp.domain.model.Episode
+import com.example.rickmortykmp.domain.model.EpisodeResponse
 import com.example.rickmortykmp.domain.repository.EpisodeRepository
 
 class DefaultEpisodeRepository(
     private val api: RickAndMortyApi
 ) : EpisodeRepository {
 
-    override suspend fun getEpisodes(page: Int): Result<List<Episode>> = runCatching {
-        api.getEpisodes(page).results.map { it.toDomain() }
+    override suspend fun getEpisodes(page: Int): Result<EpisodeResponse> = runCatching {
+        api.getEpisodes(page).toDomain()
     }
 
     override suspend fun getEpisode(id: Int): Result<Episode> = runCatching {
