@@ -1,23 +1,354 @@
 package com.example.rickmortykmp.ui.screen
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.AsyncImage
+import com.example.rickmortykmp.domain.model.Character
+import com.example.rickmortykmp.domain.model.CharacterStatus
+import com.example.rickmortykmp.domain.model.Episode
+import com.example.rickmortykmp.domain.model.Location
+import com.example.rickmortykmp.presentation.model.EpisodeDetailUIState
+import com.example.rickmortykmp.presentation.viewmodel.EpisodeDetailViewModel
+import com.example.rickmortykmp.ui.component.ErrorStateView
+import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EpisodeDetailScreen(
     episodeId: Int,
     onNavigateBack: () -> Unit,
-    onNavigateToEpisode: (Int) -> Unit
+    onNavigateToEpisode: (Int) -> Unit,
+    //will be removed when vm injected via koinViewModel!!!
+    viewModel: EpisodeDetailViewModel = viewModel()
 ) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Text("Episode Detail #$episodeId will be here")
+    val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(episodeId) {
+        viewModel.loadEpisode(episodeId)
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Episode Details") },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back"
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            )
+        }
+    ) { padding ->
+        when (val state = uiState) {
+            is EpisodeDetailUIState.Initial,
+            is EpisodeDetailUIState.Loading -> LoadingContent(Modifier.padding(padding))
+
+            is EpisodeDetailUIState.Success -> SuccessContent(
+                state = state,
+                modifier = Modifier.padding(padding)
+            )
+
+            is EpisodeDetailUIState.Error -> ErrorStateView(
+                title = "Unable to load episode",
+                message = state.message,
+                onRetry = { viewModel.retry(episodeId) },
+                modifier = Modifier.padding(padding)
+            )
+        }
     }
 }
 
+@Composable
+private fun LoadingContent(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator()
+    }
+}
+
+@Composable
+private fun SuccessContent(
+    state: EpisodeDetailUIState.Success,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        EpisodeHeaderCard(episode = state.episode)
+        CharactersCard(
+            characterCount = state.episode.characters.size,
+            characters = state.characters,
+            isLoading = state.isLoadingCharacters,
+            error = state.charactersError
+        )
+    }
+}
+
+@Composable
+private fun EpisodeHeaderCard(episode: Episode, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.primary,
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text(
+                    text = episode.episodeCode,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
+            Text(
+                text = episode.name,
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+            Text(
+                text = "Aired: ${episode.airDate}",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        }
+    }
+}
+
+@Composable
+private fun CharactersCard(
+    characterCount: Int,
+    characters: List<Character>?,
+    isLoading: Boolean,
+    error: String?,
+    modifier: Modifier = Modifier
+) {
+    Card(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Characters", style = MaterialTheme.typography.titleLarge)
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text(
+                        text = "$characterCount",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            HorizontalDivider()
+
+            when {
+                isLoading -> Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(120.dp),
+                    contentAlignment = Alignment.Center
+                ) { CircularProgressIndicator() }
+
+                error != null -> Text(
+                    text = error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp)
+                )
+
+                characters != null -> CharacterGrid(characters = characters)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CharacterGrid(characters: List<Character>, modifier: Modifier = Modifier) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(max = 600.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        userScrollEnabled = false
+    ) {
+        items(characters) { character ->
+            CharacterCard(character = character)
+        }
+    }
+}
+
+@Composable
+private fun CharacterCard(character: Character, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            AsyncImage(
+                model = character.image,
+                contentDescription = character.name,
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(CircleShape),
+                contentScale = ContentScale.Crop
+            )
+            Text(
+                text = character.name,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Surface(
+                color = when (character.status) {
+                    CharacterStatus.Alive -> MaterialTheme.colorScheme.primaryContainer
+                    CharacterStatus.Dead -> MaterialTheme.colorScheme.errorContainer
+                    CharacterStatus.Unknown -> MaterialTheme.colorScheme.secondaryContainer
+                },
+                shape = RoundedCornerShape(4.dp)
+            ) {
+                Text(
+                    text = character.status.name,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                )
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun EpisodeDetailScreenPreview() {
+    val sampleEpisode = Episode(
+        id = 1,
+        name = "Pilot",
+        airDate = "December 2, 2013",
+        episodeCode = "S01E01",
+        characters = listOf("1", "2"),
+        url = ""
+    )
+
+    val sampleCharacters = listOf(
+        Character(
+            id = 1,
+            name = "Rick Sanchez",
+            status = CharacterStatus.Alive,
+            species = "Human",
+            type = "",
+            gender = "Male",
+            origin = Location(name = "origin", url = ""),
+            location = Location(name = "Location", url = ""),
+            image = "https://rickandmortyapi.com/api/character/avatar/1.jpeg",
+            episode = emptyList()
+        ),
+        Character(
+            id = 2,
+            name = "Morty Smith",
+            status = CharacterStatus.Alive,
+            species = "Human",
+            type = "",
+            gender = "Male",
+            origin = Location(name = "origin", url = ""),
+            location = Location(name = "Location", url = ""),
+            image = "https://rickandmortyapi.com/api/character/avatar/2.jpeg",
+            episode = emptyList()
+        )
+    )
+
+    RickAndMortyTheme {
+        SuccessContent(
+            state = EpisodeDetailUIState.Success(
+                episode = sampleEpisode,
+                characters = sampleCharacters,
+                isLoadingCharacters = false,
+                charactersError = null
+            )
+        )
+    }
+}
