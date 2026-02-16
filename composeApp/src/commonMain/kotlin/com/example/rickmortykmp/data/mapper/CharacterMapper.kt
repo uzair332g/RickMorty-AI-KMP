@@ -1,0 +1,26 @@
+package com.example.rickmortykmp.data.mapper
+
+import com.example.rickmortykmp.data.remote.dto.CharacterDto
+import com.example.rickmortykmp.data.remote.dto.LocationDto
+import com.example.rickmortykmp.domain.model.Character
+import com.example.rickmortykmp.domain.model.CharacterStatus
+import com.example.rickmortykmp.domain.model.Location
+
+fun LocationDto.toDomain(): Location = Location(
+    name = name,
+    url = url
+)
+
+fun CharacterDto.toDomain(): Character = Character(
+    id = id,
+    name = name,
+    status = CharacterStatus.from(status),
+    species = species,
+    type = type,
+    gender = gender,
+    origin = origin.toDomain(),
+    location = location.toDomain(),
+    image = image,
+    episode = episode
+)
+
