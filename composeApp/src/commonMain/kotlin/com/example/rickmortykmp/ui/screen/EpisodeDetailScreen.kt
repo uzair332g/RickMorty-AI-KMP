@@ -44,7 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import org.koin.compose.viewmodel.koinViewModel
 import coil3.compose.AsyncImage
 import com.example.rickmortykmp.domain.model.Character
 import com.example.rickmortykmp.domain.model.CharacterStatus
@@ -61,8 +61,7 @@ fun EpisodeDetailScreen(
     episodeId: Int,
     onNavigateBack: () -> Unit,
     onNavigateToEpisode: (Int) -> Unit,
-    //will be removed when vm injected via koinViewModel!!!
-    viewModel: EpisodeDetailViewModel = viewModel()
+    viewModel: EpisodeDetailViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
