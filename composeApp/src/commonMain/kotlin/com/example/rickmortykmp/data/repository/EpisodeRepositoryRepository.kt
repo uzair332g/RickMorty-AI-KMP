@@ -10,8 +10,10 @@ class DefaultEpisodeRepository(
     private val api: RickAndMortyApi
 ) : EpisodeRepository {
 
-    override suspend fun getEpisodes(page: Int): Result<EpisodeResponse> = runCatching {
-        api.getEpisodes(page).toDomain()
+    override suspend fun getEpisodes(): Result<EpisodeResponse> = runCatching {
+        EpisodeResponse(
+            episodes = api.getEpisodes().map { it.toDomain() }
+        )
     }
 
     override suspend fun getEpisode(id: Int): Result<Episode> = runCatching {

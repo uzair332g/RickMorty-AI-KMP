@@ -27,25 +27,16 @@ class EpisodeListViewModel(
         viewModelScope.launch {
             _uiState.value = EpisodeListUIState.Loading(isRefreshing = isRefreshing)
 
-            val allEpisodes = mutableListOf<Episode>()
-            var page = 1
-            var hasMore = true
-
-            while (hasMore) {
-                val response = getEpisodesUseCase(page).getOrElse { throwable ->
-                    _uiState.value = EpisodeListUIState.Error(
-                        message = throwable.message ?: "Failed to load episodes",
-                        throwable = throwable
-                    )
-                    return@launch
-                }
-                allEpisodes.addAll(response.episodes)
-                hasMore = response.info.next != null
-                page++
+            val response = getEpisodesUseCase().getOrElse { throwable ->
+                _uiState.value = EpisodeListUIState.Error(
+                    message = throwable.message ?: "Failed to load episodes",
+                    throwable = throwable
+                )
+                return@launch
             }
 
             _uiState.value = EpisodeListUIState.Success(
-                episodesBySeason = allEpisodes.groupBySeason()
+                episodesBySeason = response.episodes.groupBySeason()
             )
         }
     }
@@ -55,4 +46,3 @@ internal fun List<Episode>.groupBySeason(): Map<Int, List<Episode>> =
     groupBy { it.episodeCode.substringAfter("S").substringBefore("E").toIntOrNull() ?: 0 }
         .entries.sortedBy { it.key }
         .associate { it.key to it.value }
-

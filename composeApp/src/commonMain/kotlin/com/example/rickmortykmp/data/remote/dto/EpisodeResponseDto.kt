@@ -7,4 +7,3 @@ data class EpisodeResponseDto(
     val info: PageInfoDto,
     val results: List<EpisodeDto>
 )
-
