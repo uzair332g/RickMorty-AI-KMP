@@ -4,15 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -238,17 +235,25 @@ private fun CharactersCard(
 
 @Composable
 private fun CharacterGrid(characters: List<Character>, modifier: Modifier = Modifier) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(max = 600.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        userScrollEnabled = false
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        items(characters) { character ->
-            CharacterCard(character = character)
+        characters.chunked(2).forEach { rowCharacters ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                rowCharacters.forEach { character ->
+                    CharacterCard(
+                        character = character,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (rowCharacters.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
         }
     }
 }
@@ -309,7 +314,7 @@ private fun EpisodeDetailScreenPreview() {
         name = "Pilot",
         airDate = "December 2, 2013",
         episodeCode = "S01E01",
-        characters = listOf("1", "2"),
+        characters = listOf("1", "2", "3"),
         url = ""
     )
 
@@ -337,7 +342,20 @@ private fun EpisodeDetailScreenPreview() {
             location = Location(name = "Location", url = ""),
             image = "https://rickandmortyapi.com/api/character/avatar/2.jpeg",
             episode = emptyList()
+        ),
+        Character(
+            id = 3,
+            name = "Morty Smith",
+            status = CharacterStatus.Alive,
+            species = "Human",
+            type = "",
+            gender = "Male",
+            origin = Location(name = "origin", url = ""),
+            location = Location(name = "Location", url = ""),
+            image = "https://rickandmortyapi.com/api/character/avatar/2.jpeg",
+            episode = emptyList()
         )
+
     )
 
     RickAndMortyTheme {
