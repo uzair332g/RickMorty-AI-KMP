@@ -1,6 +1,7 @@
 package com.example.rickmortykmp.ui.screen
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,10 +12,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,10 +34,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import org.koin.compose.viewmodel.koinViewModel
 import com.example.rickmortykmp.domain.model.Episode
 import com.example.rickmortykmp.presentation.model.EpisodeListUIState
@@ -166,7 +174,7 @@ private fun SeasonRow(
                 color = MaterialTheme.colorScheme.onBackground
             )
             Surface(
-                color = MaterialTheme.colorScheme.secondaryContainer,
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.78f),
                 shape = MaterialTheme.shapes.small
             ) {
                 Text(
@@ -200,13 +208,17 @@ private fun LandscapeEpisodeCard(
     modifier: Modifier = Modifier
 ) {
     val cardWidth = 200.dp
-    val cardHeight = 120.dp
+    val cardHeight = 144.dp
 
     Card(
         modifier = modifier
             .width(cardWidth)
             .height(cardHeight)
             .clickable(onClickLabel = "View episode details", onClick = onClick),
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
@@ -237,7 +249,7 @@ private fun LandscapeEpisodeCard(
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = episode.name,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.copy(lineHeight = 24.sp),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -247,18 +259,88 @@ private fun LandscapeEpisodeCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    EpisodeCharacterAvatars(characterUrls = episode.characters)
                 }
             }
         }
     }
 }
 
+@Composable
+private fun EpisodeCharacterAvatars(
+    characterUrls: List<String>,
+    modifier: Modifier = Modifier
+) {
+    val maxVisibleAvatars = 3
+    val avatarUrls = characterUrls.take(maxVisibleAvatars).mapNotNull(::toCharacterAvatarUrl)
+
+    if (avatarUrls.isEmpty()) return
+
+    Row(
+        modifier = modifier.padding(top = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        avatarUrls.forEach { avatarUrl ->
+            AsyncImage(
+                model = avatarUrl,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(18.dp)
+                    .clip(CircleShape),
+                contentScale = ContentScale.Crop
+            )
+        }
+
+        val remaining = (characterUrls.size - maxVisibleAvatars).coerceAtLeast(0)
+        if (remaining > 0) {
+            Surface(
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.68f),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text(
+                    text = "+$remaining",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                )
+            }
+        }
+    }
+}
+
+private fun toCharacterAvatarUrl(characterUrl: String): String? =
+    characterUrl
+        .substringAfterLast('/')
+        .toIntOrNull()
+        ?.let { "https://rickandmortyapi.com/api/character/avatar/$it.jpeg" }
+
 @Preview
 @Composable
 private fun EpisodeListScreenPreview() {
     val sampleEpisodes = listOf(
-        Episode(1, "Pilot", "December 2, 2013", "S01E01", emptyList(), ""),
-        Episode(3, "Anatomy Park", "December 16, 2013", "S01E03", emptyList(), ""),
+        Episode(
+            1,
+            "Pilot",
+            "December 2, 2013",
+            "S01E01",
+            listOf(
+                "https://rickandmortyapi.com/api/character/1",
+                "https://rickandmortyapi.com/api/character/2"
+            ),
+            ""
+        ),
+        Episode(
+            3,
+            "Anatomy Park",
+            "December 16, 2013",
+            "S01E03",
+            listOf(
+                "https://rickandmortyapi.com/api/character/1",
+                "https://rickandmortyapi.com/api/character/2"
+            ),
+            ""
+        ),
         Episode(4, "A Rickle in Time", "July 26, 2015", "S02E01", emptyList(), "")
     )
     RickAndMortyTheme {
