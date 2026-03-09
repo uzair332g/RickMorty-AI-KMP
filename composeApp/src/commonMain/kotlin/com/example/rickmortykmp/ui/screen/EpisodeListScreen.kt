@@ -29,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -36,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -85,34 +87,39 @@ private fun EpisodeListScreenContent(
         },
         modifier = modifier
     ) { padding ->
-        when (uiState) {
-            is EpisodeListUIState.Initial,
-            is EpisodeListUIState.Loading -> Box(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentAlignment = Alignment.Center
-            ) { CircularProgressIndicator() }
+        val isRefreshing = (uiState as? EpisodeListUIState.Loading)?.isRefreshing == true
 
-            is EpisodeListUIState.Success -> {
-                if (uiState.episodesBySeason.isEmpty()) {
-                    EmptyStateView(
-                        message = "No episodes found",
-                        modifier = Modifier.padding(padding)
-                    )
-                } else {
-                    EpisodeList(
-                        episodesBySeason = uiState.episodesBySeason,
-                        onEpisodeClick = onEpisodeClick,
-                        modifier = Modifier.padding(padding)
-                    )
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = onRetry,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
+            when (uiState) {
+                is EpisodeListUIState.Initial,
+                is EpisodeListUIState.Loading -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) { CircularProgressIndicator() }
+
+                is EpisodeListUIState.Success -> {
+                    if (uiState.episodesBySeason.isEmpty()) {
+                        EmptyStateView(message = "No episodes found")
+                    } else {
+                        EpisodeList(
+                            episodesBySeason = uiState.episodesBySeason,
+                            onEpisodeClick = onEpisodeClick
+                        )
+                    }
                 }
-            }
 
-            is EpisodeListUIState.Error -> ErrorStateView(
-                title = "Unable to load episodes",
-                message = uiState.message,
-                onRetry = onRetry,
-                modifier = Modifier.padding(padding)
-            )
+                is EpisodeListUIState.Error -> ErrorStateView(
+                    title = "Unable to load episodes",
+                    message = uiState.message,
+                    onRetry = onRetry
+                )
+            }
         }
     }
 }
@@ -127,7 +134,7 @@ private fun EpisodeList(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(24.dp),
-        contentPadding = PaddingValues(vertical = 16.dp)
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
     ) {
         items(episodesBySeason.entries.toList()) { (season, seasonEpisodes) ->
             SeasonRow(
@@ -164,7 +171,7 @@ private fun SeasonRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -188,7 +195,7 @@ private fun SeasonRow(
 
 
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
+            contentPadding = PaddingValues(horizontal = 0.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(episodes) { episode ->
@@ -249,7 +256,10 @@ private fun LandscapeEpisodeCard(
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = episode.name,
-                        style = MaterialTheme.typography.titleMedium.copy(lineHeight = 24.sp),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            lineHeight = 24.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -302,7 +312,7 @@ private fun EpisodeCharacterAvatars(
                     text = "+$remaining",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                 )
             }
         }
