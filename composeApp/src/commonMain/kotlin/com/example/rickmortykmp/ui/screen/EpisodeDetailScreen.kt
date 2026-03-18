@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -207,6 +208,10 @@ private fun CharactersCard(
                 }
             }
 
+            if (!characters.isNullOrEmpty()) {
+                CharacterStatusSummaryRow(characters = characters)
+            }
+
             HorizontalDivider()
 
             when {
@@ -230,6 +235,62 @@ private fun CharactersCard(
                 characters != null -> CharacterGrid(characters = characters)
             }
         }
+    }
+}
+
+@Composable
+private fun CharacterStatusSummaryRow(
+    characters: List<Character>,
+    modifier: Modifier = Modifier
+) {
+    val aliveCount = characters.count { it.status == CharacterStatus.Alive }
+    val deadCount = characters.count { it.status == CharacterStatus.Dead }
+    val unknownCount = characters.count { it.status == CharacterStatus.Unknown }
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        StatusCountChip(
+            label = "Alive",
+            count = aliveCount,
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        )
+        StatusCountChip(
+            label = "Dead",
+            count = deadCount,
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer
+        )
+        StatusCountChip(
+            label = "Unknown",
+            count = unknownCount,
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+        )
+    }
+}
+
+@Composable
+private fun StatusCountChip(
+    label: String,
+    count: Int,
+    containerColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        color = containerColor,
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Text(
+            text = "$label $count",
+            style = MaterialTheme.typography.labelSmall,
+            color = contentColor,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        )
     }
 }
 
@@ -271,7 +332,7 @@ private fun CharacterCard(character: Character, modifier: Modifier = Modifier) {
                 .fillMaxWidth()
                 .padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             AsyncImage(
                 model = character.image,
@@ -288,22 +349,51 @@ private fun CharacterCard(character: Character, modifier: Modifier = Modifier) {
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Surface(
-                color = when (character.status) {
-                    CharacterStatus.Alive -> MaterialTheme.colorScheme.primaryContainer
-                    CharacterStatus.Dead -> MaterialTheme.colorScheme.errorContainer
-                    CharacterStatus.Unknown -> MaterialTheme.colorScheme.secondaryContainer
-                },
-                shape = RoundedCornerShape(4.dp)
+
+            Text(
+                text = "${character.species} • ${character.gender}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Text(
+                text = "Origin: ${character.origin.displayName}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = character.status.name,
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                )
+                val (statusContainerColor, statusContentColor) = character.status.colors()
+                Surface(
+                    color = statusContainerColor,
+                    shape = RoundedCornerShape(4.dp)
+                ) {
+                    Text(
+                        text = character.status.name,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = statusContentColor,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
             }
         }
     }
+}
+
+//mapping charc status to chip bg + text colors.
+@Composable
+private fun CharacterStatus.colors(): Pair<Color, Color> = when (this) {
+    CharacterStatus.Alive -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+    CharacterStatus.Dead -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+    CharacterStatus.Unknown -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
 }
 
 @Preview
@@ -314,7 +404,7 @@ private fun EpisodeDetailScreenPreview() {
         name = "Pilot",
         airDate = "December 2, 2013",
         episodeCode = "S01E01",
-        characters = listOf("1", "2", "3"),
+        characters = listOf("1", "2", "3", "4"),
         url = ""
     )
 
