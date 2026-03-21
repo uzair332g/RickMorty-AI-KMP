@@ -195,7 +195,7 @@ private fun SeasonRow(
 
 
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 0.dp),
+            contentPadding = PaddingValues(end = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(episodes) { episode ->
@@ -214,7 +214,7 @@ private fun LandscapeEpisodeCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val cardWidth = 200.dp
+    val cardWidth = 188.dp
     val cardHeight = 144.dp
 
     Card(
