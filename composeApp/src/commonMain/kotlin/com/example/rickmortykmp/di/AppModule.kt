@@ -1,7 +1,7 @@
 package com.example.rickmortykmp.di
 
 import com.example.rickmortykmp.data.remote.RickAndMortyApi
-import com.example.rickmortykmp.data.repository.CharacterRepositoryRepository
+import com.example.rickmortykmp.data.repository.DefaultCharacterRepository
 import com.example.rickmortykmp.data.repository.DefaultEpisodeRepository
 import com.example.rickmortykmp.domain.repository.CharacterRepository
 import com.example.rickmortykmp.domain.repository.EpisodeRepository
@@ -17,7 +17,7 @@ import org.koin.dsl.module
 private val dataModule = module {
     single { RickAndMortyApi(get()) }
     single<EpisodeRepository> { DefaultEpisodeRepository(get()) }
-    single<CharacterRepository> { CharacterRepositoryRepository(get()) }
+    single<CharacterRepository> { DefaultCharacterRepository(get()) }
 }
 
 private val domainModule = module {

@@ -5,7 +5,7 @@ import com.example.rickmortykmp.data.remote.RickAndMortyApi
 import com.example.rickmortykmp.domain.model.Character
 import com.example.rickmortykmp.domain.repository.CharacterRepository
 
-class CharacterRepositoryRepository(
+class DefaultCharacterRepository(
     private val api: RickAndMortyApi
 ) : CharacterRepository {
 
