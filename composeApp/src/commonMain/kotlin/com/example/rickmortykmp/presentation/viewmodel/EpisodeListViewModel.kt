@@ -4,7 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.rickmortykmp.domain.model.Episode
 import com.example.rickmortykmp.domain.usecase.GetEpisodesUseCase
-import com.example.rickmortykmp.presentation.model.EpisodeListUIState
+import com.example.rickmortykmp.presentation.model.EpisodeListData
+import com.example.rickmortykmp.presentation.model.UIState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,29 +15,29 @@ class EpisodeListViewModel(
     private val getEpisodesUseCase: GetEpisodesUseCase
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<EpisodeListUIState>(EpisodeListUIState.Initial)
-    val uiState: StateFlow<EpisodeListUIState> = _uiState.asStateFlow()
+    private val _uiState = MutableStateFlow<UIState<EpisodeListData>>(UIState.Initial)
+    val uiState: StateFlow<UIState<EpisodeListData>> = _uiState.asStateFlow()
 
     init { loadEpisodes() }
 
     fun refresh() = loadEpisodes(isRefreshing = true)
 
     private fun loadEpisodes(isRefreshing: Boolean = false) {
-        if (_uiState.value is EpisodeListUIState.Loading) return
+        if (_uiState.value is UIState.Loading) return
 
         viewModelScope.launch {
-            _uiState.value = EpisodeListUIState.Loading(isRefreshing = isRefreshing)
+            _uiState.value = UIState.Loading(isRefreshing = isRefreshing)
 
             val response = getEpisodesUseCase().getOrElse { throwable ->
-                _uiState.value = EpisodeListUIState.Error(
+                _uiState.value = UIState.Error(
                     message = throwable.message ?: "Failed to load episodes",
                     throwable = throwable
                 )
                 return@launch
             }
 
-            _uiState.value = EpisodeListUIState.Success(
-                episodesBySeason = response.episodes.groupBySeason()
+            _uiState.value = UIState.Success(
+                EpisodeListData(episodesBySeason = response.episodes.groupBySeason())
             )
         }
     }

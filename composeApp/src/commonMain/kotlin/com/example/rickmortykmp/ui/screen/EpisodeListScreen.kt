@@ -45,11 +45,13 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import org.koin.compose.viewmodel.koinViewModel
 import com.example.rickmortykmp.domain.model.Episode
-import com.example.rickmortykmp.presentation.model.EpisodeListUIState
+import com.example.rickmortykmp.presentation.model.EpisodeListData
+import com.example.rickmortykmp.presentation.model.UIState
 import com.example.rickmortykmp.presentation.viewmodel.EpisodeListViewModel
 import com.example.rickmortykmp.presentation.viewmodel.groupBySeason
 import com.example.rickmortykmp.ui.component.EmptyStateView
 import com.example.rickmortykmp.ui.component.ErrorStateView
+import com.example.rickmortykmp.ui.component.LoadingStateView
 import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
 import com.example.rickmortykmp.ui.theme.spacing
 import org.jetbrains.compose.resources.pluralStringResource
@@ -91,7 +93,7 @@ fun EpisodeListScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EpisodeListScreenContent(
-    uiState: EpisodeListUIState,
+    uiState: UIState<EpisodeListData>,
     onEpisodeClick: (Int) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
@@ -108,7 +110,7 @@ private fun EpisodeListScreenContent(
         },
         modifier = modifier
     ) { padding ->
-        val isRefreshing = (uiState as? EpisodeListUIState.Loading)?.isRefreshing == true
+        val isRefreshing = (uiState as? UIState.Loading)?.isRefreshing == true
 
         PullToRefreshBox(
             isRefreshing = isRefreshing,
@@ -118,24 +120,21 @@ private fun EpisodeListScreenContent(
                 .padding(padding)
         ) {
             when (uiState) {
-                is EpisodeListUIState.Initial,
-                is EpisodeListUIState.Loading -> Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) { CircularProgressIndicator() }
+                is UIState.Initial,
+                is UIState.Loading -> LoadingStateView()
 
-                is EpisodeListUIState.Success -> {
-                    if (uiState.episodesBySeason.isEmpty()) {
+                is UIState.Success -> {
+                    if (uiState.data.episodesBySeason.isEmpty()) {
                         EmptyStateView(message = stringResource(Res.string.empty_no_episodes_found))
                     } else {
                         EpisodeList(
-                            episodesBySeason = uiState.episodesBySeason,
+                            episodesBySeason = uiState.data.episodesBySeason,
                             onEpisodeClick = onEpisodeClick
                         )
                     }
                 }
 
-                is EpisodeListUIState.Error -> ErrorStateView(
+                is UIState.Error -> ErrorStateView(
                     title = stringResource(Res.string.error_unable_load_episodes),
                     message = uiState.message,
                     onRetry = onRetry
@@ -392,7 +391,7 @@ private fun EpisodeListScreenPreview() {
     )
     RickAndMortyTheme {
         EpisodeListScreenContent(
-            uiState = EpisodeListUIState.Success(episodesBySeason = sampleEpisodes.groupBySeason()),
+            uiState = UIState.Success(EpisodeListData(episodesBySeason = sampleEpisodes.groupBySeason())),
             onEpisodeClick = {},
             onRetry = {}
         )

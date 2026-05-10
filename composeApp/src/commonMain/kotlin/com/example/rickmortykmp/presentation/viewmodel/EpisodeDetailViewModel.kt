@@ -4,7 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.rickmortykmp.domain.usecase.GetEpisodeCharactersUseCase
 import com.example.rickmortykmp.domain.usecase.GetEpisodeDetailUseCase
-import com.example.rickmortykmp.presentation.model.EpisodeDetailUIState
+import com.example.rickmortykmp.presentation.model.EpisodeDetailData
+import com.example.rickmortykmp.presentation.model.UIState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,41 +16,44 @@ class EpisodeDetailViewModel(
     private val getEpisodeCharactersUseCase: GetEpisodeCharactersUseCase
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<EpisodeDetailUIState>(EpisodeDetailUIState.Initial)
-    val uiState: StateFlow<EpisodeDetailUIState> = _uiState.asStateFlow()
+    private val _uiState = MutableStateFlow<UIState<EpisodeDetailData>>(UIState.Initial)
+    val uiState: StateFlow<UIState<EpisodeDetailData>> = _uiState.asStateFlow()
 
     fun loadEpisode(episodeId: Int) {
         viewModelScope.launch {
-            _uiState.value = EpisodeDetailUIState.Loading
+            _uiState.value = UIState.Loading()
 
             getEpisodeDetailUseCase(episodeId).fold(
                 onSuccess = { episode ->
-                    _uiState.value = EpisodeDetailUIState.Success(
-                        episode = episode,
-                        isLoadingCharacters = true
+                    _uiState.value = UIState.Success(
+                        EpisodeDetailData(episode = episode, isLoadingCharacters = true)
                     )
 
                     getEpisodeCharactersUseCase(episode.characters).fold(
                         onSuccess = { characters ->
-                            val current = _uiState.value as? EpisodeDetailUIState.Success
+                            val current = (_uiState.value as? UIState.Success<EpisodeDetailData>)
                                 ?: return@fold
-                            _uiState.value = current.copy(
-                                characters = characters,
-                                isLoadingCharacters = false
+                            _uiState.value = UIState.Success(
+                                current.data.copy(
+                                    characters = characters,
+                                    isLoadingCharacters = false
+                                )
                             )
                         },
                         onFailure = { throwable ->
-                            val current = _uiState.value as? EpisodeDetailUIState.Success
+                            val current = (_uiState.value as? UIState.Success<EpisodeDetailData>)
                                 ?: return@fold
-                            _uiState.value = current.copy(
-                                isLoadingCharacters = false,
-                                charactersError = throwable.message ?: "Failed to load characters"
+                            _uiState.value = UIState.Success(
+                                current.data.copy(
+                                    isLoadingCharacters = false,
+                                    charactersError = throwable.message ?: "Failed to load characters"
+                                )
                             )
                         }
                     )
                 },
                 onFailure = { throwable ->
-                    _uiState.value = EpisodeDetailUIState.Error(
+                    _uiState.value = UIState.Error(
                         message = throwable.message ?: "Failed to load episode",
                         throwable = throwable
                     )
@@ -60,5 +64,3 @@ class EpisodeDetailViewModel(
 
     fun retry(episodeId: Int) = loadEpisode(episodeId)
 }
-
-

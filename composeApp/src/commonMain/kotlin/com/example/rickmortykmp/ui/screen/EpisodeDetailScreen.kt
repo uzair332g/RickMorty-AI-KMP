@@ -47,9 +47,11 @@ import com.example.rickmortykmp.domain.model.Character
 import com.example.rickmortykmp.domain.model.CharacterStatus
 import com.example.rickmortykmp.domain.model.Episode
 import com.example.rickmortykmp.domain.model.Location
-import com.example.rickmortykmp.presentation.model.EpisodeDetailUIState
+import com.example.rickmortykmp.presentation.model.EpisodeDetailData
+import com.example.rickmortykmp.presentation.model.UIState
 import com.example.rickmortykmp.presentation.viewmodel.EpisodeDetailViewModel
 import com.example.rickmortykmp.ui.component.ErrorStateView
+import com.example.rickmortykmp.ui.component.LoadingStateView
 import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
 import com.example.rickmortykmp.ui.theme.spacing
 import org.jetbrains.compose.resources.stringResource
@@ -106,15 +108,15 @@ fun EpisodeDetailScreen(
         }
     ) { padding ->
         when (val state = uiState) {
-            is EpisodeDetailUIState.Initial,
-            is EpisodeDetailUIState.Loading -> LoadingContent(Modifier.padding(padding))
+            is UIState.Initial,
+            is UIState.Loading -> LoadingStateView(Modifier.padding(padding))
 
-            is EpisodeDetailUIState.Success -> SuccessContent(
-                state = state,
+            is UIState.Success -> SuccessContent(
+                data = state.data,
                 modifier = Modifier.padding(padding)
             )
 
-            is EpisodeDetailUIState.Error -> ErrorStateView(
+            is UIState.Error -> ErrorStateView(
                 title = stringResource(Res.string.error_unable_load_episode),
                 message = state.message,
                 onRetry = { viewModel.retry(episodeId) },
@@ -124,16 +126,10 @@ fun EpisodeDetailScreen(
     }
 }
 
-@Composable
-private fun LoadingContent(modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator()
-    }
-}
 
 @Composable
 private fun SuccessContent(
-    state: EpisodeDetailUIState.Success,
+    data: EpisodeDetailData,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -143,12 +139,12 @@ private fun SuccessContent(
             .padding(MaterialTheme.spacing.extraLarge),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraLarge)
     ) {
-        EpisodeHeaderCard(episode = state.episode)
+        EpisodeHeaderCard(episode = data.episode)
         CharactersCard(
-            characterCount = state.episode.characters.size,
-            characters = state.characters,
-            isLoading = state.isLoadingCharacters,
-            error = state.charactersError
+            characterCount = data.episode.characters.size,
+            characters = data.characters,
+            isLoading = data.isLoadingCharacters,
+            error = data.charactersError
         )
     }
 }
@@ -494,7 +490,7 @@ private fun EpisodeDetailScreenPreview() {
 
     RickAndMortyTheme {
         SuccessContent(
-            state = EpisodeDetailUIState.Success(
+            data = EpisodeDetailData(
                 episode = sampleEpisode,
                 characters = sampleCharacters,
                 isLoadingCharacters = false,
