@@ -52,6 +52,19 @@ import com.example.rickmortykmp.presentation.viewmodel.EpisodeDetailViewModel
 import com.example.rickmortykmp.ui.component.ErrorStateView
 import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
 import com.example.rickmortykmp.ui.theme.spacing
+import org.jetbrains.compose.resources.stringResource
+import com.example.rickmortykmp.generated.resources.Res
+import com.example.rickmortykmp.generated.resources.content_description_back
+import com.example.rickmortykmp.generated.resources.episode_details_title
+import com.example.rickmortykmp.generated.resources.error_unable_load_episode
+import com.example.rickmortykmp.generated.resources.label_aired
+import com.example.rickmortykmp.generated.resources.label_origin
+import com.example.rickmortykmp.generated.resources.label_species_gender
+import com.example.rickmortykmp.generated.resources.label_status_count
+import com.example.rickmortykmp.generated.resources.section_characters
+import com.example.rickmortykmp.generated.resources.status_alive
+import com.example.rickmortykmp.generated.resources.status_dead
+import com.example.rickmortykmp.generated.resources.status_unknown
 
 private object EpisodeDetailDefaults {
     val characterLoadingHeight = 120.dp
@@ -75,12 +88,12 @@ fun EpisodeDetailScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Episode Details") },
+                title = { Text(stringResource(Res.string.episode_details_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = stringResource(Res.string.content_description_back)
                         )
                     }
                 },
@@ -102,7 +115,7 @@ fun EpisodeDetailScreen(
             )
 
             is EpisodeDetailUIState.Error -> ErrorStateView(
-                title = "Unable to load episode",
+                title = stringResource(Res.string.error_unable_load_episode),
                 message = state.message,
                 onRetry = { viewModel.retry(episodeId) },
                 modifier = Modifier.padding(padding)
@@ -174,7 +187,7 @@ private fun EpisodeHeaderCard(episode: Episode, modifier: Modifier = Modifier) {
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
             Text(
-                text = "Aired: ${episode.airDate}",
+                text = stringResource(Res.string.label_aired, episode.airDate),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
@@ -202,7 +215,10 @@ private fun CharactersCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Characters", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    text = stringResource(Res.string.section_characters),
+                    style = MaterialTheme.typography.titleLarge
+                )
                 Surface(
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     shape = CircleShape
@@ -263,19 +279,19 @@ private fun CharacterStatusSummaryRow(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
     ) {
         StatusCountChip(
-            label = "Alive",
+            label = stringResource(Res.string.status_alive),
             count = aliveCount,
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
         )
         StatusCountChip(
-            label = "Dead",
+            label = stringResource(Res.string.status_dead),
             count = deadCount,
             containerColor = MaterialTheme.colorScheme.errorContainer,
             contentColor = MaterialTheme.colorScheme.onErrorContainer
         )
         StatusCountChip(
-            label = "Unknown",
+            label = stringResource(Res.string.status_unknown),
             count = unknownCount,
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
@@ -297,7 +313,7 @@ private fun StatusCountChip(
         shape = MaterialTheme.shapes.medium
     ) {
         Text(
-            text = "$label $count",
+            text = stringResource(Res.string.label_status_count, label, count),
             style = MaterialTheme.typography.labelSmall,
             color = contentColor,
             modifier = Modifier.padding(
@@ -365,7 +381,11 @@ private fun CharacterCard(character: Character, modifier: Modifier = Modifier) {
             )
 
             Text(
-                text = "${character.species} • ${character.gender}",
+                text = stringResource(
+                    Res.string.label_species_gender,
+                    character.species,
+                    character.gender
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -374,7 +394,7 @@ private fun CharacterCard(character: Character, modifier: Modifier = Modifier) {
             )
 
             Text(
-                text = "Origin: ${character.origin.displayName}",
+                text = stringResource(Res.string.label_origin, character.origin.displayName),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -391,7 +411,7 @@ private fun CharacterCard(character: Character, modifier: Modifier = Modifier) {
                     shape = MaterialTheme.shapes.extraSmall
                 ) {
                     Text(
-                        text = character.status.name,
+                        text = character.status.label(),
                         style = MaterialTheme.typography.labelSmall,
                         color = statusContentColor,
                         modifier = Modifier.padding(
@@ -411,6 +431,13 @@ private fun CharacterStatus.colors(): Pair<Color, Color> = when (this) {
     CharacterStatus.Alive -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
     CharacterStatus.Dead -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
     CharacterStatus.Unknown -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+}
+
+@Composable
+private fun CharacterStatus.label(): String = when (this) {
+    CharacterStatus.Alive -> stringResource(Res.string.status_alive)
+    CharacterStatus.Dead -> stringResource(Res.string.status_dead)
+    CharacterStatus.Unknown -> stringResource(Res.string.status_unknown)
 }
 
 @Preview

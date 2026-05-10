@@ -13,16 +13,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import com.example.rickmortykmp.generated.resources.Res
+import com.example.rickmortykmp.generated.resources.*
 import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
 import com.example.rickmortykmp.ui.theme.spacing
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun ErrorStateView(
     message: String,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
-    title: String = "Something went wrong"
+    title: String? = null
 ) {
+    val errorTitle = title ?: stringResource(Res.string.error_default_title)
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -34,13 +39,13 @@ fun ErrorStateView(
         )
     ) {
         Text(
-            text = title,
+            text = errorTitle,
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.error,
             textAlign = TextAlign.Center
         )
         Text(message, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-        Button(onClick = onRetry) { Text("Try Again") }
+        Button(onClick = onRetry) { Text(stringResource(Res.string.button_try_again)) }
     }
 }
 

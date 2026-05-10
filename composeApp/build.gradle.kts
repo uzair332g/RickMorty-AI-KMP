@@ -105,6 +105,10 @@ dependencies {
     debugImplementation(libs.compose.uiTooling)
 }
 
+compose.resources {
+    packageOfResClass = "com.example.rickmortykmp.generated.resources"
+}
+
 compose.desktop {
     application {
         mainClass = "com.example.rickmortykmp.MainKt"

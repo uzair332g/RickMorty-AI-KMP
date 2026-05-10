@@ -52,6 +52,17 @@ import com.example.rickmortykmp.ui.component.EmptyStateView
 import com.example.rickmortykmp.ui.component.ErrorStateView
 import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
 import com.example.rickmortykmp.ui.theme.spacing
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import com.example.rickmortykmp.generated.resources.Res
+import com.example.rickmortykmp.generated.resources.app_title
+import com.example.rickmortykmp.generated.resources.empty_no_episodes_found
+import com.example.rickmortykmp.generated.resources.episode_details_click_label
+import com.example.rickmortykmp.generated.resources.episodes_count
+import com.example.rickmortykmp.generated.resources.error_unable_load_episodes
+import com.example.rickmortykmp.generated.resources.footer_end_of_seasons
+import com.example.rickmortykmp.generated.resources.label_remaining_count
+import com.example.rickmortykmp.generated.resources.season_title
 
 private object EpisodeListDefaults {
     val cardWidth = 188.dp
@@ -88,7 +99,7 @@ private fun EpisodeListScreenContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Rick and Morty") },
+                title = { Text(stringResource(Res.string.app_title)) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -115,7 +126,7 @@ private fun EpisodeListScreenContent(
 
                 is EpisodeListUIState.Success -> {
                     if (uiState.episodesBySeason.isEmpty()) {
-                        EmptyStateView(message = "No episodes found")
+                        EmptyStateView(message = stringResource(Res.string.empty_no_episodes_found))
                     } else {
                         EpisodeList(
                             episodesBySeason = uiState.episodesBySeason,
@@ -125,7 +136,7 @@ private fun EpisodeListScreenContent(
                 }
 
                 is EpisodeListUIState.Error -> ErrorStateView(
-                    title = "Unable to load episodes",
+                    title = stringResource(Res.string.error_unable_load_episodes),
                     message = uiState.message,
                     onRetry = onRetry
                 )
@@ -159,7 +170,7 @@ private fun EpisodeList(
 
         item {
             Text(
-                text = "End of seasons! 🎬",
+                text = stringResource(Res.string.footer_end_of_seasons),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(MaterialTheme.spacing.extraLarge),
@@ -189,7 +200,7 @@ private fun SeasonRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Season $seasonNumber",
+                text = stringResource(Res.string.season_title, seasonNumber),
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -198,7 +209,11 @@ private fun SeasonRow(
                 shape = MaterialTheme.shapes.small
             ) {
                 Text(
-                    text = "${episodes.size} episodes",
+                    text = pluralStringResource(
+                        Res.plurals.episodes_count,
+                        episodes.size,
+                        episodes.size
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.padding(
@@ -234,7 +249,10 @@ private fun LandscapeEpisodeCard(
         modifier = modifier
             .width(EpisodeListDefaults.cardWidth)
             .height(EpisodeListDefaults.cardHeight)
-            .clickable(onClickLabel = "View episode details", onClick = onClick),
+            .clickable(
+                onClickLabel = stringResource(Res.string.episode_details_click_label),
+                onClick = onClick
+            ),
         border = BorderStroke(
             width = EpisodeListDefaults.cardBorderWidth,
             color = MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
@@ -325,7 +343,7 @@ private fun EpisodeCharacterAvatars(
                 shape = CircleShape
             ) {
                 Text(
-                    text = "+$remaining",
+                    text = stringResource(Res.string.label_remaining_count, remaining),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(

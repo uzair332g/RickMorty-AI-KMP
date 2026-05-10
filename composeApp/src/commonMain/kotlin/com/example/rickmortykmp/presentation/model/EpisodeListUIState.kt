@@ -2,8 +2,6 @@ package com.example.rickmortykmp.presentation.model
 
 import com.example.rickmortykmp.domain.model.Episode
 
-
-//UI states for episode List 
 sealed class EpisodeListUIState {
     
     data object Initial : EpisodeListUIState()

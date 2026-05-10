@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_title">Rick and Morty</string>
+    <string name="episode_details_title">Episode Details</string>
+    <string name="content_description_back">Back</string>
+    <string name="button_try_again">Try Again</string>
+    <string name="error_default_title">Something went wrong</string>
+    <string name="error_unable_load_episode">Unable to load episode</string>
+    <string name="error_unable_load_episodes">Unable to load episodes</string>
+    <string name="empty_no_episodes_found">No episodes found</string>
+    <string name="footer_end_of_seasons">End of seasons! 🎬</string>
+    <string name="season_title">Season %1$d</string>
+    <string name="episode_details_click_label">View episode details</string>
+    <string name="section_characters">Characters</string>
+    <string name="label_aired">Aired: %1$s</string>
+    <string name="label_origin">Origin: %1$s</string>
+    <string name="label_species_gender">%1$s • %2$s</string>
+    <string name="label_remaining_count">+%1$d</string>
+    <string name="label_status_count">%1$s %2$d</string>
+    <string name="status_alive">Alive</string>
+    <string name="status_dead">Dead</string>
+    <string name="status_unknown">Unknown</string>
+
+    <plurals name="episodes_count">
+        <item quantity="one">%1$d episode</item>
+        <item quantity="other">%1$d episodes</item>
+    </plurals>
+</resources>
