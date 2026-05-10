@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -52,6 +51,12 @@ import com.example.rickmortykmp.presentation.model.EpisodeDetailUIState
 import com.example.rickmortykmp.presentation.viewmodel.EpisodeDetailViewModel
 import com.example.rickmortykmp.ui.component.ErrorStateView
 import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
+import com.example.rickmortykmp.ui.theme.spacing
+
+private object EpisodeDetailDefaults {
+    val characterLoadingHeight = 120.dp
+    val characterAvatarSize = 72.dp
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -122,8 +127,8 @@ private fun SuccessContent(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(MaterialTheme.spacing.extraLarge),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraLarge)
     ) {
         EpisodeHeaderCard(episode = state.episode)
         CharactersCard(
@@ -146,18 +151,21 @@ private fun EpisodeHeaderCard(episode: Episode, modifier: Modifier = Modifier) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(MaterialTheme.spacing.extraExtraLarge),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
         ) {
             Surface(
                 color = MaterialTheme.colorScheme.primary,
-                shape = RoundedCornerShape(8.dp)
+                shape = MaterialTheme.shapes.small
             ) {
                 Text(
                     text = episode.episodeCode,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    modifier = Modifier.padding(
+                        horizontal = MaterialTheme.spacing.extraLarge,
+                        vertical = MaterialTheme.spacing.medium
+                    )
                 )
             }
             Text(
@@ -186,8 +194,8 @@ private fun CharactersCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(MaterialTheme.spacing.extraExtraLarge),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -197,13 +205,16 @@ private fun CharactersCard(
                 Text("Characters", style = MaterialTheme.typography.titleLarge)
                 Surface(
                     color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = RoundedCornerShape(16.dp)
+                    shape = CircleShape
                 ) {
                     Text(
                         text = "$characterCount",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(
+                            horizontal = MaterialTheme.spacing.large,
+                            vertical = MaterialTheme.spacing.extraSmall
+                        )
                     )
                 }
             }
@@ -218,7 +229,7 @@ private fun CharactersCard(
                 isLoading -> Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(120.dp),
+                        .height(EpisodeDetailDefaults.characterLoadingHeight),
                     contentAlignment = Alignment.Center
                 ) { CircularProgressIndicator() }
 
@@ -229,7 +240,7 @@ private fun CharactersCard(
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 16.dp)
+                        .padding(vertical = MaterialTheme.spacing.extraLarge)
                 )
 
                 characters != null -> CharacterGrid(characters = characters)
@@ -249,7 +260,7 @@ private fun CharacterStatusSummaryRow(
 
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
     ) {
         StatusCountChip(
             label = "Alive",
@@ -283,13 +294,16 @@ private fun StatusCountChip(
     Surface(
         modifier = modifier,
         color = containerColor,
-        shape = RoundedCornerShape(12.dp)
+        shape = MaterialTheme.shapes.medium
     ) {
         Text(
             text = "$label $count",
             style = MaterialTheme.typography.labelSmall,
             color = contentColor,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            modifier = Modifier.padding(
+                horizontal = MaterialTheme.spacing.medium,
+                vertical = MaterialTheme.spacing.extraSmall
+            )
         )
     }
 }
@@ -298,12 +312,12 @@ private fun StatusCountChip(
 private fun CharacterGrid(characters: List<Character>, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)
     ) {
         characters.chunked(2).forEach { rowCharacters ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)
             ) {
                 rowCharacters.forEach { character ->
                     CharacterCard(
@@ -330,15 +344,15 @@ private fun CharacterCard(character: Character, modifier: Modifier = Modifier) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(MaterialTheme.spacing.large),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
         ) {
             AsyncImage(
                 model = character.image,
                 contentDescription = character.name,
                 modifier = Modifier
-                    .size(72.dp)
+                    .size(EpisodeDetailDefaults.characterAvatarSize)
                     .clip(CircleShape),
                 contentScale = ContentScale.Crop
             )
@@ -368,19 +382,22 @@ private fun CharacterCard(character: Character, modifier: Modifier = Modifier) {
             )
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val (statusContainerColor, statusContentColor) = character.status.colors()
                 Surface(
                     color = statusContainerColor,
-                    shape = RoundedCornerShape(4.dp)
+                    shape = MaterialTheme.shapes.extraSmall
                 ) {
                     Text(
                         text = character.status.name,
                         style = MaterialTheme.typography.labelSmall,
                         color = statusContentColor,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        modifier = Modifier.padding(
+                            horizontal = MaterialTheme.spacing.small,
+                            vertical = MaterialTheme.spacing.tiny
+                        )
                     )
                 }
             }

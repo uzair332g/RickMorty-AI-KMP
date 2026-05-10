@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -52,6 +51,17 @@ import com.example.rickmortykmp.presentation.viewmodel.groupBySeason
 import com.example.rickmortykmp.ui.component.EmptyStateView
 import com.example.rickmortykmp.ui.component.ErrorStateView
 import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
+import com.example.rickmortykmp.ui.theme.spacing
+
+private object EpisodeListDefaults {
+    val cardWidth = 188.dp
+    val cardHeight = 144.dp
+    val cardBorderWidth = 1.dp
+    val cardElevation = 4.dp
+    val avatarSize = 18.dp
+    val overflowBadgeHorizontalPadding = 5.dp
+    val overflowBadgeVerticalPadding = 1.dp
+}
 
 @Composable
 fun EpisodeListScreen(
@@ -133,8 +143,11 @@ private fun EpisodeList(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.section),
+        contentPadding = PaddingValues(
+            horizontal = MaterialTheme.spacing.extraLarge,
+            vertical = MaterialTheme.spacing.extraLarge
+        )
     ) {
         items(episodesBySeason.entries.toList()) { (season, seasonEpisodes) ->
             SeasonRow(
@@ -149,14 +162,14 @@ private fun EpisodeList(
                 text = "End of seasons! 🎬",
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(MaterialTheme.spacing.extraLarge),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        item { Spacer(Modifier.height(16.dp)) }
+        item { Spacer(Modifier.height(MaterialTheme.spacing.extraLarge)) }
     }
 }
 
@@ -171,7 +184,7 @@ private fun SeasonRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 8.dp),
+                .padding(vertical = MaterialTheme.spacing.medium),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -188,15 +201,18 @@ private fun SeasonRow(
                     text = "${episodes.size} episodes",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    modifier = Modifier.padding(
+                        horizontal = MaterialTheme.spacing.large,
+                        vertical = MaterialTheme.spacing.extraSmall
+                    )
                 )
             }
         }
 
 
         LazyRow(
-            contentPadding = PaddingValues(end = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(end = MaterialTheme.spacing.extraExtraLarge),
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)
         ) {
             items(episodes) { episode ->
                 LandscapeEpisodeCard(
@@ -214,19 +230,16 @@ private fun LandscapeEpisodeCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val cardWidth = 188.dp
-    val cardHeight = 144.dp
-
     Card(
         modifier = modifier
-            .width(cardWidth)
-            .height(cardHeight)
+            .width(EpisodeListDefaults.cardWidth)
+            .height(EpisodeListDefaults.cardHeight)
             .clickable(onClickLabel = "View episode details", onClick = onClick),
         border = BorderStroke(
-            width = 1.dp,
+            width = EpisodeListDefaults.cardBorderWidth,
             color = MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = EpisodeListDefaults.cardElevation),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -235,7 +248,7 @@ private fun LandscapeEpisodeCard(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp)
+                .padding(MaterialTheme.spacing.extraLarge)
         ) {
             Column(
                 modifier = Modifier.fillMaxSize(),
@@ -249,11 +262,14 @@ private fun LandscapeEpisodeCard(
                         text = episode.episodeCode,
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(
+                            horizontal = MaterialTheme.spacing.large,
+                            vertical = MaterialTheme.spacing.small
+                        )
                     )
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
                     Text(
                         text = episode.name,
                         style = MaterialTheme.typography.titleMedium.copy(
@@ -287,8 +303,8 @@ private fun EpisodeCharacterAvatars(
     if (avatarUrls.isEmpty()) return
 
     Row(
-        modifier = modifier.padding(top = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier.padding(top = MaterialTheme.spacing.tiny),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
         verticalAlignment = Alignment.CenterVertically
     ) {
         avatarUrls.forEach { avatarUrl ->
@@ -296,7 +312,7 @@ private fun EpisodeCharacterAvatars(
                 model = avatarUrl,
                 contentDescription = null,
                 modifier = Modifier
-                    .size(18.dp)
+                    .size(EpisodeListDefaults.avatarSize)
                     .clip(CircleShape),
                 contentScale = ContentScale.Crop
             )
@@ -306,13 +322,16 @@ private fun EpisodeCharacterAvatars(
         if (remaining > 0) {
             Surface(
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.68f),
-                shape = RoundedCornerShape(10.dp)
+                shape = CircleShape
             ) {
                 Text(
                     text = "+$remaining",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                    modifier = Modifier.padding(
+                        horizontal = EpisodeListDefaults.overflowBadgeHorizontalPadding,
+                        vertical = EpisodeListDefaults.overflowBadgeVerticalPadding
+                    )
                 )
             }
         }
