@@ -1,48 +1,98 @@
-This is a Kotlin Multiplatform project targeting Android, iOS, Desktop (JVM).
+# RickMortyKMP
 
-* [/composeApp](./composeApp/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./composeApp/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./composeApp/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./composeApp/src/jvmMain/kotlin)
-    folder is the appropriate location.
+A Kotlin Multiplatform app for browsing Rick and Morty episodes across **Android, iOS, and Desktop** — built with Compose Multiplatform for a fully shared UI and a clean layered architecture separating data, domain, presentation, and UI concerns.
 
-* [/iosApp](./iosApp/iosApp) contains iOS applications. Even if you’re sharing your UI with Compose Multiplatform,
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
+## Screenshots
 
-### Build and Run Android Application
+| Android Episodes | Android Episode Details |
+| --- | --- |
+| <img src="docs/screenshots/android-episodes.png" width="320"/> | <img src="docs/screenshots/android-episode-detail.png" width="320"/> |
 
-To build and run the development version of the Android app, use the run configuration from the run widget
-in your IDE’s toolbar or build it directly from the terminal:
-- on macOS/Linux
-  ```shell
-  ./gradlew :composeApp:assembleDebug
-  ```
-- on Windows
-  ```shell
-  .\gradlew.bat :composeApp:assembleDebug
-  ```
+| iOS Episodes | iOS Episode Details |
+| --- | --- |
+| <img src="docs/screenshots/ios-episodes.png" width="320"/> | <img src="docs/screenshots/ios-episode-detail.png" width="320"/> |
 
-### Build and Run Desktop (JVM) Application
+| Desktop Episodes | Desktop Episode Details |
+| --- | --- |
+| <img src="docs/screenshots/desktop-episodes.png" width="100%"/> | <img src="docs/screenshots/desktop-episode-detail.png" width="100%"/> |
 
-To build and run the development version of the desktop app, use the run configuration from the run widget
-in your IDE’s toolbar or run it directly from the terminal:
-- on macOS/Linux
-  ```shell
-  ./gradlew :composeApp:run
-  ```
-- on Windows
-  ```shell
-  .\gradlew.bat :composeApp:run
-  ```
+## Highlights
 
-### Build and Run iOS Application
+- Shared Kotlin and Compose UI across Android, iOS, and Desktop/JVM from a single codebase
+- Clean layered architecture — data, domain, presentation, and UI responsibilities fully separated
+- REST API integration with Ktor Client, kotlinx.serialization, and DTO-to-domain mapping
+- Dependency injection with Koin across all platforms
+- ViewModel-driven UI state with Kotlin Coroutines and StateFlow
+- Type-safe Compose Multiplatform navigation
+- Episodes grouped by season with detail screen showing character grid, species, gender, origin, and status
+- Pull-to-refresh, loading, error, empty, and retry UI states
+- Image loading with Coil 3
+- Shared Material 3 theme across all targets
 
-To build and run the development version of the iOS app, use the run configuration from the run widget
-in your IDE’s toolbar or open the [/iosApp](./iosApp) directory in Xcode and run it from there.
+## Tech Stack
 
----
+| Area | Tools |
+| --- | --- |
+| Language | Kotlin |
+| Multiplatform | Kotlin Multiplatform |
+| UI | Compose Multiplatform, Material 3 |
+| Navigation | JetBrains Compose Navigation |
+| Async | Kotlin Coroutines, StateFlow |
+| Networking | Ktor Client |
+| Serialization | kotlinx.serialization |
+| Dependency Injection | Koin |
+| Images | Coil 3 |
+| Targets | Android, iOS, Desktop/JVM |
 
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)…
+## Architecture
+
+The app follows a layered structure inside `composeApp/src/commonMain/kotlin/com/example/rickmortykmp`.
+
+```text
+data/
+  remote/       Ktor API client and DTOs
+  mapper/       DTO-to-domain mapping
+  repository/   Repository implementations
+
+domain/
+  model/        App domain models
+  repository/   Repository contracts
+  usecase/      Business use cases
+
+presentation/
+  model/        UI state models
+  viewmodel/    Screen ViewModels
+
+ui/
+  component/    Reusable Compose UI states
+  navigation/   Type-safe app navigation
+  screen/       Episode list and detail screens
+  theme/        Shared app theme
+```
+
+The Android, iOS, and Desktop entry points live in platform-specific source sets, while all application logic is shared through `commonMain`.
+
+## API
+
+Uses the public [Rick and Morty API](https://rickandmortyapi.com/) — fetching all episodes across multiple pages, episode detail, and single or batch character loading.
+
+## Running The App
+
+### Android
+
+```shell
+./gradlew :composeApp:assembleDebug
+```
+
+### Desktop
+
+```shell
+./gradlew :composeApp:run
+```
+
+### iOS
+
+```shell
+open iosApp/iosApp.xcodeproj
+```
+
