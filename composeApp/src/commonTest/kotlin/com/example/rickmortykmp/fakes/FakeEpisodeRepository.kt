@@ -1,0 +1,36 @@
+package com.example.rickmortykmp.fakes
+
+import com.example.rickmortykmp.domain.model.Episode
+import com.example.rickmortykmp.domain.model.EpisodeResponse
+import com.example.rickmortykmp.domain.repository.EpisodeRepository
+import kotlinx.coroutines.CompletableDeferred
+
+class FakeEpisodeRepository : EpisodeRepository {
+
+    var episodesResult: Result<EpisodeResponse> = Result.success(EpisodeResponse(emptyList()))
+    var episodeResult: Result<Episode> = Result.failure(IllegalStateException("episodeResult not set"))
+    var searchResult: Result<List<Episode>> = Result.success(emptyList())
+
+    var gate: CompletableDeferred<Unit>? = null
+
+    var getEpisodesCalls = 0
+        private set
+    val requestedEpisodeIds = mutableListOf<Int>()
+
+    override suspend fun getEpisodes(): Result<EpisodeResponse> {
+        getEpisodesCalls++
+        gate?.await()
+        return episodesResult
+    }
+
+    override suspend fun getEpisode(id: Int): Result<Episode> {
+        requestedEpisodeIds += id
+        gate?.await()
+        return episodeResult
+    }
+
+    override suspend fun searchEpisodes(name: String): Result<List<Episode>> {
+        gate?.await()
+        return searchResult
+    }
+}

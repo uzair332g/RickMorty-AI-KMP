@@ -1,0 +1,26 @@
+package com.example.rickmortykmp.fakes
+
+import com.example.rickmortykmp.domain.model.Character
+import com.example.rickmortykmp.domain.repository.CharacterRepository
+import kotlinx.coroutines.CompletableDeferred
+
+class FakeCharacterRepository : CharacterRepository {
+
+    var charactersResult: Result<List<Character>> = Result.success(emptyList())
+    var characterResult: Result<Character> = Result.failure(IllegalStateException("characterResult not set"))
+
+    var gate: CompletableDeferred<Unit>? = null
+
+    val requestedIdLists = mutableListOf<List<Int>>()
+
+    override suspend fun getCharacter(id: Int): Result<Character> {
+        gate?.await()
+        return characterResult
+    }
+
+    override suspend fun getCharacters(ids: List<Int>): Result<List<Character>> {
+        requestedIdLists += ids
+        gate?.await()
+        return charactersResult
+    }
+}
