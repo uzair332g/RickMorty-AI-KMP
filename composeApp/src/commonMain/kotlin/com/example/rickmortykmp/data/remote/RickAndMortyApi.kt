@@ -4,9 +4,12 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
+import io.ktor.http.HttpStatusCode
 import com.example.rickmortykmp.data.remote.dto.CharacterDto
+import com.example.rickmortykmp.data.remote.dto.CharacterResponseDto
 import com.example.rickmortykmp.data.remote.dto.EpisodeDto
 import com.example.rickmortykmp.data.remote.dto.EpisodeResponseDto
+import com.example.rickmortykmp.data.remote.dto.PageInfoDto
 
 class RickAndMortyApi(private val httpClient: HttpClient) {
 
@@ -50,4 +53,25 @@ class RickAndMortyApi(private val httpClient: HttpClient) {
     // fetch multiple characters by ID !!
     suspend fun getCharacters(ids: List<Int>): List<CharacterDto> =
         httpClient.get("$CHARACTER_ENDPOINT/${ids.joinToString(",")}").body()
+
+    // Null filters are left out of the query. The API answers "no matches" with 404, mapped to an empty page.
+    suspend fun searchCharacters(
+        name: String? = null,
+        status: String? = null,
+        species: String? = null,
+        gender: String? = null,
+        page: Int = 1
+    ): CharacterResponseDto {
+        val response = httpClient.get(CHARACTER_ENDPOINT) {
+            parameter("name", name)
+            parameter("status", status)
+            parameter("species", species)
+            parameter("gender", gender)
+            parameter("page", page)
+        }
+        if (response.status == HttpStatusCode.NotFound) {
+            return CharacterResponseDto(info = PageInfoDto(), results = emptyList())
+        }
+        return response.body()
+    }
 }

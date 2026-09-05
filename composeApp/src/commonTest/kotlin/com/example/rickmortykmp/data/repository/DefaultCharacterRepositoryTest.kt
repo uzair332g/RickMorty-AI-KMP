@@ -1,16 +1,14 @@
 package com.example.rickmortykmp.data.repository
 
 import com.example.rickmortykmp.data.remote.RickAndMortyApi
-import io.ktor.client.HttpClient
+import com.example.rickmortykmp.fakes.characterJson
+import com.example.rickmortykmp.fakes.mockHttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
-import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -18,23 +16,6 @@ import kotlin.test.assertTrue
 class DefaultCharacterRepositoryTest {
 
     private val requestedPaths = mutableListOf<String>()
-
-    private fun characterJson(id: Int) = """
-        {
-          "id": $id,
-          "name": "Character $id",
-          "status": "Alive",
-          "species": "Human",
-          "type": "",
-          "gender": "Male",
-          "origin": { "name": "Earth", "url": "" },
-          "location": { "name": "Earth", "url": "" },
-          "image": "https://rickandmortyapi.com/api/character/avatar/$id.jpeg",
-          "episode": [],
-          "url": "https://rickandmortyapi.com/api/character/$id",
-          "created": "2017-11-04T18:48:46.250Z"
-        }
-    """.trimIndent()
 
     private fun repository(): DefaultCharacterRepository {
         val engine = MockEngine { request ->
@@ -49,10 +30,7 @@ class DefaultCharacterRepositoryTest {
                 headers = headersOf(HttpHeaders.ContentType, "application/json")
             )
         }
-        val client = HttpClient(engine) {
-            install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
-        }
-        return DefaultCharacterRepository(RickAndMortyApi(client))
+        return DefaultCharacterRepository(RickAndMortyApi(mockHttpClient(engine)))
     }
 
     @Test
