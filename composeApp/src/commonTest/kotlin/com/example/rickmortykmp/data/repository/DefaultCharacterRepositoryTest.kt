@@ -1,12 +1,15 @@
 package com.example.rickmortykmp.data.repository
 
 import com.example.rickmortykmp.data.remote.RickAndMortyApi
+import com.example.rickmortykmp.domain.model.CharacterFilter
+import com.example.rickmortykmp.domain.model.CharacterStatus
 import com.example.rickmortykmp.fakes.characterJson
 import com.example.rickmortykmp.fakes.mockHttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.Url
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -57,5 +60,36 @@ class DefaultCharacterRepositoryTest {
         assertTrue(result.isSuccess, "Expected success but got ${result.exceptionOrNull()}")
         assertEquals(listOf(1, 2, 3), result.getOrThrow().map { it.id })
         assertEquals(listOf("/api/character/1,2,3"), requestedPaths)
+    }
+
+    @Test
+    fun searchMapsFilterToQueryAndParsesNextPage() = runTest {
+        var requestedUrl: Url? = null
+        val engine = MockEngine { request ->
+            requestedUrl = request.url
+            respond(
+                content = """
+                    {
+                      "info": { "next": "https://rickandmortyapi.com/api/character?page=3&status=dead", "prev": null },
+                      "results": [${characterJson(8)}]
+                    }
+                """.trimIndent(),
+                headers = headersOf(HttpHeaders.ContentType, "application/json")
+            )
+        }
+        val repository = DefaultCharacterRepository(RickAndMortyApi(mockHttpClient(engine)))
+
+        val page = repository.searchCharacters(
+            CharacterFilter(name = " ", status = CharacterStatus.Dead, species = "Human"),
+            page = 2
+        ).getOrThrow()
+
+        val params = requestedUrl!!.parameters
+        assertEquals(setOf("status", "species", "page"), params.names())
+        assertEquals("dead", params["status"])
+        assertEquals("Human", params["species"])
+        assertEquals("2", params["page"])
+        assertEquals(listOf(8), page.characters.map { it.id })
+        assertEquals(3, page.nextPage)
     }
 }

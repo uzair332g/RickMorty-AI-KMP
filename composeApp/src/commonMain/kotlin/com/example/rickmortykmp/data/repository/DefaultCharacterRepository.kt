@@ -3,6 +3,8 @@ package com.example.rickmortykmp.data.repository
 import com.example.rickmortykmp.data.mapper.toDomain
 import com.example.rickmortykmp.data.remote.RickAndMortyApi
 import com.example.rickmortykmp.domain.model.Character
+import com.example.rickmortykmp.domain.model.CharacterFilter
+import com.example.rickmortykmp.domain.model.CharacterPage
 import com.example.rickmortykmp.domain.repository.CharacterRepository
 
 class DefaultCharacterRepository(
@@ -20,5 +22,16 @@ class DefaultCharacterRepository(
             else -> api.getCharacters(ids).map { it.toDomain() }
         }
     }
+
+    override suspend fun searchCharacters(filter: CharacterFilter, page: Int): Result<CharacterPage> =
+        runCatching {
+            api.searchCharacters(
+                name = filter.name?.takeIf { it.isNotBlank() },
+                status = filter.status?.name?.lowercase(),
+                species = filter.species?.takeIf { it.isNotBlank() },
+                gender = filter.gender?.takeIf { it.isNotBlank() },
+                page = page
+            ).toDomain()
+        }
 }
 
