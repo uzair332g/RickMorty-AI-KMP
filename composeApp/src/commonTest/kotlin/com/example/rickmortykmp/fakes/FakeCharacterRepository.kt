@@ -15,6 +15,7 @@ class FakeCharacterRepository : CharacterRepository {
     var gate: CompletableDeferred<Unit>? = null
 
     val requestedIdLists = mutableListOf<List<Int>>()
+    val searchRequests = mutableListOf<Pair<CharacterFilter, Int>>()
 
     override suspend fun getCharacter(id: Int): Result<Character> {
         gate?.await()
@@ -28,6 +29,7 @@ class FakeCharacterRepository : CharacterRepository {
     }
 
     override suspend fun searchCharacters(filter: CharacterFilter, page: Int): Result<CharacterPage> {
+        searchRequests += filter to page
         gate?.await()
         return searchResult
     }
