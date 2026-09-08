@@ -11,6 +11,7 @@ import com.example.rickmortykmp.domain.usecase.GetEpisodeCharactersUseCase
 import com.example.rickmortykmp.domain.usecase.GetEpisodeDetailUseCase
 import com.example.rickmortykmp.domain.usecase.GetEpisodesUseCase
 import com.example.rickmortykmp.domain.usecase.SearchCharactersUseCase
+import com.example.rickmortykmp.domain.usecase.SearchLocationsUseCase
 import com.example.rickmortykmp.presentation.viewmodel.EpisodeDetailViewModel
 import com.example.rickmortykmp.presentation.viewmodel.EpisodeListViewModel
 import org.koin.core.module.Module
@@ -29,6 +30,7 @@ private val domainModule = module {
     factory { GetEpisodeDetailUseCase(get()) }
     factory { GetEpisodeCharactersUseCase(get()) }
     factory { SearchCharactersUseCase(get()) }
+    factory { SearchLocationsUseCase(get()) }
 }
 
 private val presentationModule = module {
