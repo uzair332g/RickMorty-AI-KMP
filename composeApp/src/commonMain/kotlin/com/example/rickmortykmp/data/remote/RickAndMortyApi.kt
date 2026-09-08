@@ -9,6 +9,7 @@ import com.example.rickmortykmp.data.remote.dto.CharacterDto
 import com.example.rickmortykmp.data.remote.dto.CharacterResponseDto
 import com.example.rickmortykmp.data.remote.dto.EpisodeDto
 import com.example.rickmortykmp.data.remote.dto.EpisodeResponseDto
+import com.example.rickmortykmp.data.remote.dto.LocationResponseDto
 import com.example.rickmortykmp.data.remote.dto.PageInfoDto
 
 class RickAndMortyApi(private val httpClient: HttpClient) {
@@ -17,6 +18,7 @@ class RickAndMortyApi(private val httpClient: HttpClient) {
         private const val BASE_URL = "https://rickandmortyapi.com/api"
         private const val EPISODE_ENDPOINT = "$BASE_URL/episode"
         private const val CHARACTER_ENDPOINT = "$BASE_URL/character"
+        private const val LOCATION_ENDPOINT = "$BASE_URL/location"
     }
 
     // Episode endpoints!
@@ -71,6 +73,27 @@ class RickAndMortyApi(private val httpClient: HttpClient) {
         }
         if (response.status == HttpStatusCode.NotFound) {
             return CharacterResponseDto(info = PageInfoDto(), results = emptyList())
+        }
+        return response.body()
+    }
+
+    // Location endpoints!
+
+    // null filters are skipped, 404 means an empty page.
+    suspend fun searchLocations(
+        name: String? = null,
+        type: String? = null,
+        dimension: String? = null,
+        page: Int = 1
+    ): LocationResponseDto {
+        val response = httpClient.get(LOCATION_ENDPOINT) {
+            parameter("name", name)
+            parameter("type", type)
+            parameter("dimension", dimension)
+            parameter("page", page)
+        }
+        if (response.status == HttpStatusCode.NotFound) {
+            return LocationResponseDto(info = PageInfoDto(), results = emptyList())
         }
         return response.body()
     }

@@ -61,4 +61,56 @@ class RickAndMortyApiTest {
         assertTrue(response.results.isEmpty())
         assertNull(response.info.next)
     }
+
+    @Test
+    fun searchLocationsSendsOnlyGivenFiltersAndParsesPage() = runTest {
+        val api = RickAndMortyApi(mockHttpClient(MockEngine { request ->
+            requestedUrls += request.url
+            respond(
+                content = """
+                    {
+                      "info": { "next": null, "prev": null },
+                      "results": [{
+                        "id": 1,
+                        "name": "Earth (C-137)",
+                        "type": "Planet",
+                        "dimension": "Dimension C-137",
+                        "residents": ["https://rickandmortyapi.com/api/character/38"],
+                        "url": "https://rickandmortyapi.com/api/location/1",
+                        "created": "2017-11-10T12:42:04.162Z"
+                      }]
+                    }
+                """.trimIndent(),
+                headers = jsonHeaders
+            )
+        }))
+
+        val response = api.searchLocations(name = "earth", dimension = "C-137")
+
+        val url = requestedUrls.single()
+        assertEquals("/api/location", url.encodedPath)
+        assertEquals(setOf("name", "dimension", "page"), url.parameters.names())
+        assertEquals("earth", url.parameters["name"])
+        assertEquals("C-137", url.parameters["dimension"])
+        val location = response.results.single()
+        assertEquals("Earth (C-137)", location.name)
+        assertEquals("Planet", location.type)
+        assertEquals(1, location.residents.size)
+    }
+
+    @Test
+    fun searchLocationsReturnsEmptyPageWhenApiAnswers404() = runTest {
+        val api = RickAndMortyApi(mockHttpClient(MockEngine {
+            respond(
+                content = """{"error":"There is nothing here"}""",
+                status = HttpStatusCode.NotFound,
+                headers = jsonHeaders
+            )
+        }))
+
+        val response = api.searchLocations(name = "nowhere")
+
+        assertTrue(response.results.isEmpty())
+        assertNull(response.info.next)
+    }
 }
