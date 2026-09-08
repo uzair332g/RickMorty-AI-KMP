@@ -3,8 +3,10 @@ package com.example.rickmortykmp.di
 import com.example.rickmortykmp.data.remote.RickAndMortyApi
 import com.example.rickmortykmp.data.repository.DefaultCharacterRepository
 import com.example.rickmortykmp.data.repository.DefaultEpisodeRepository
+import com.example.rickmortykmp.data.repository.DefaultLocationRepository
 import com.example.rickmortykmp.domain.repository.CharacterRepository
 import com.example.rickmortykmp.domain.repository.EpisodeRepository
+import com.example.rickmortykmp.domain.repository.LocationRepository
 import com.example.rickmortykmp.domain.usecase.GetEpisodeCharactersUseCase
 import com.example.rickmortykmp.domain.usecase.GetEpisodeDetailUseCase
 import com.example.rickmortykmp.domain.usecase.GetEpisodesUseCase
@@ -19,6 +21,7 @@ private val dataModule = module {
     single { RickAndMortyApi(get()) }
     single<EpisodeRepository> { DefaultEpisodeRepository(get()) }
     single<CharacterRepository> { DefaultCharacterRepository(get()) }
+    single<LocationRepository> { DefaultLocationRepository(get()) }
 }
 
 private val domainModule = module {

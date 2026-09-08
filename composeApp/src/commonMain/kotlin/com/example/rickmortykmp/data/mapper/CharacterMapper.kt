@@ -7,7 +7,6 @@ import com.example.rickmortykmp.domain.model.Character
 import com.example.rickmortykmp.domain.model.CharacterPage
 import com.example.rickmortykmp.domain.model.CharacterStatus
 import com.example.rickmortykmp.domain.model.Location
-import io.ktor.http.Url
 
 fun LocationDto.toDomain(): Location = Location(
     name = name,
@@ -29,6 +28,6 @@ fun CharacterDto.toDomain(): Character = Character(
 
 fun CharacterResponseDto.toDomain(): CharacterPage = CharacterPage(
     characters = results.map { it.toDomain() },
-    nextPage = info.next?.let { Url(it).parameters["page"]?.toIntOrNull() }
+    nextPage = info.nextPageNumber()
 )
 
