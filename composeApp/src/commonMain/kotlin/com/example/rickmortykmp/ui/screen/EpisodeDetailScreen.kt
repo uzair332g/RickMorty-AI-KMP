@@ -52,6 +52,8 @@ import com.example.rickmortykmp.presentation.model.UIState
 import com.example.rickmortykmp.presentation.viewmodel.EpisodeDetailViewModel
 import com.example.rickmortykmp.ui.component.ErrorStateView
 import com.example.rickmortykmp.ui.component.LoadingStateView
+import com.example.rickmortykmp.ui.component.colors
+import com.example.rickmortykmp.ui.component.label
 import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
 import com.example.rickmortykmp.ui.theme.spacing
 import org.jetbrains.compose.resources.stringResource
@@ -419,21 +421,6 @@ private fun CharacterCard(character: Character, modifier: Modifier = Modifier) {
             }
         }
     }
-}
-
-//mapping charc status to chip bg + text colors.
-@Composable
-private fun CharacterStatus.colors(): Pair<Color, Color> = when (this) {
-    CharacterStatus.Alive -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-    CharacterStatus.Dead -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-    CharacterStatus.Unknown -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-}
-
-@Composable
-private fun CharacterStatus.label(): String = when (this) {
-    CharacterStatus.Alive -> stringResource(Res.string.status_alive)
-    CharacterStatus.Dead -> stringResource(Res.string.status_dead)
-    CharacterStatus.Unknown -> stringResource(Res.string.status_unknown)
 }
 
 @Preview

@@ -19,6 +19,14 @@
     <string name="status_alive">Alive</string>
     <string name="status_dead">Dead</string>
     <string name="status_unknown">Unknown</string>
+    <string name="character_details_title">Character Details</string>
+    <string name="error_unable_load_character">Unable to load character</string>
+    <string name="label_species">Species</string>
+    <string name="label_gender">Gender</string>
+    <string name="label_type">Type</string>
+    <string name="label_origin_title">Origin</string>
+    <string name="label_last_known_location">Last known location</string>
+    <string name="label_appears_in">Appears in</string>
 
     <plurals name="episodes_count">
         <item quantity="one">%1$d episode</item>
