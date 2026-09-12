@@ -7,11 +7,13 @@ import com.example.rickmortykmp.data.repository.DefaultLocationRepository
 import com.example.rickmortykmp.domain.repository.CharacterRepository
 import com.example.rickmortykmp.domain.repository.EpisodeRepository
 import com.example.rickmortykmp.domain.repository.LocationRepository
+import com.example.rickmortykmp.domain.usecase.GetCharacterDetailUseCase
 import com.example.rickmortykmp.domain.usecase.GetEpisodeCharactersUseCase
 import com.example.rickmortykmp.domain.usecase.GetEpisodeDetailUseCase
 import com.example.rickmortykmp.domain.usecase.GetEpisodesUseCase
 import com.example.rickmortykmp.domain.usecase.SearchCharactersUseCase
 import com.example.rickmortykmp.domain.usecase.SearchLocationsUseCase
+import com.example.rickmortykmp.presentation.viewmodel.CharacterDetailViewModel
 import com.example.rickmortykmp.presentation.viewmodel.EpisodeDetailViewModel
 import com.example.rickmortykmp.presentation.viewmodel.EpisodeListViewModel
 import org.koin.core.module.Module
@@ -31,11 +33,13 @@ private val domainModule = module {
     factory { GetEpisodeCharactersUseCase(get()) }
     factory { SearchCharactersUseCase(get()) }
     factory { SearchLocationsUseCase(get()) }
+    factory { GetCharacterDetailUseCase(get()) }
 }
 
 private val presentationModule = module {
     viewModelOf(::EpisodeListViewModel)
     viewModelOf(::EpisodeDetailViewModel)
+    viewModelOf(::CharacterDetailViewModel)
 }
 
 fun appModules(): List<Module> = listOf(networkModule, dataModule, domainModule, presentationModule)
