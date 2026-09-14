@@ -7,6 +7,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
+import com.example.rickmortykmp.ui.screen.CharacterDetailScreen
 import com.example.rickmortykmp.ui.screen.EpisodeDetailScreen
 import com.example.rickmortykmp.ui.screen.EpisodeListScreen
 
@@ -15,6 +16,9 @@ object EpisodeList
 
 @Serializable
 data class EpisodeDetail(val episodeId: Int)
+
+@Serializable
+data class CharacterDetail(val characterId: Int)
 
 
 @Composable
@@ -40,7 +44,18 @@ fun AppNavigation(
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToEpisode = { targetId ->
                     navController.navigate(EpisodeDetail(targetId))
+                },
+                onCharacterClick = { characterId ->
+                    navController.navigate(CharacterDetail(characterId))
                 }
+            )
+        }
+
+        composable<CharacterDetail> { backStackEntry ->
+            val args = backStackEntry.toRoute<CharacterDetail>()
+            CharacterDetailScreen(
+                characterId = args.characterId,
+                onNavigateBack = { navController.popBackStack() }
             )
         }
     }

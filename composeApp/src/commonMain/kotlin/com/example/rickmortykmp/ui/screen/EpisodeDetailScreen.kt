@@ -1,5 +1,6 @@
 package com.example.rickmortykmp.ui.screen
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +59,7 @@ import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
 import com.example.rickmortykmp.ui.theme.spacing
 import org.jetbrains.compose.resources.stringResource
 import com.example.rickmortykmp.generated.resources.Res
+import com.example.rickmortykmp.generated.resources.character_details_click_label
 import com.example.rickmortykmp.generated.resources.content_description_back
 import com.example.rickmortykmp.generated.resources.episode_details_title
 import com.example.rickmortykmp.generated.resources.error_unable_load_episode
@@ -81,6 +83,7 @@ fun EpisodeDetailScreen(
     episodeId: Int,
     onNavigateBack: () -> Unit,
     onNavigateToEpisode: (Int) -> Unit,
+    onCharacterClick: (Int) -> Unit,
     viewModel: EpisodeDetailViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -115,6 +118,7 @@ fun EpisodeDetailScreen(
 
             is UIState.Success -> SuccessContent(
                 data = state.data,
+                onCharacterClick = onCharacterClick,
                 modifier = Modifier.padding(padding)
             )
 
@@ -132,6 +136,7 @@ fun EpisodeDetailScreen(
 @Composable
 private fun SuccessContent(
     data: EpisodeDetailData,
+    onCharacterClick: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -146,7 +151,8 @@ private fun SuccessContent(
             characterCount = data.episode.characters.size,
             characters = data.characters,
             isLoading = data.isLoadingCharacters,
-            error = data.charactersError
+            error = data.charactersError,
+            onCharacterClick = onCharacterClick
         )
     }
 }
@@ -199,6 +205,7 @@ private fun CharactersCard(
     characters: List<Character>?,
     isLoading: Boolean,
     error: String?,
+    onCharacterClick: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(modifier = modifier.fillMaxWidth()) {
@@ -257,7 +264,10 @@ private fun CharactersCard(
                         .padding(vertical = MaterialTheme.spacing.extraLarge)
                 )
 
-                characters != null -> CharacterGrid(characters = characters)
+                characters != null -> CharacterGrid(
+                    characters = characters,
+                    onCharacterClick = onCharacterClick
+                )
             }
         }
     }
@@ -323,7 +333,11 @@ private fun StatusCountChip(
 }
 
 @Composable
-private fun CharacterGrid(characters: List<Character>, modifier: Modifier = Modifier) {
+private fun CharacterGrid(
+    characters: List<Character>,
+    onCharacterClick: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)
@@ -336,6 +350,7 @@ private fun CharacterGrid(characters: List<Character>, modifier: Modifier = Modi
                 rowCharacters.forEach { character ->
                     CharacterCard(
                         character = character,
+                        onClick = { onCharacterClick(character.id) },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -348,9 +363,18 @@ private fun CharacterGrid(characters: List<Character>, modifier: Modifier = Modi
 }
 
 @Composable
-private fun CharacterCard(character: Character, modifier: Modifier = Modifier) {
+private fun CharacterCard(
+    character: Character,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(
+                onClickLabel = stringResource(Res.string.character_details_click_label),
+                onClick = onClick
+            ),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         )
@@ -482,7 +506,8 @@ private fun EpisodeDetailScreenPreview() {
                 characters = sampleCharacters,
                 isLoadingCharacters = false,
                 charactersError = null
-            )
+            ),
+            onCharacterClick = {}
         )
     }
 }

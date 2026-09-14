@@ -10,6 +10,7 @@
     <string name="footer_end_of_seasons">End of seasons! 🎬</string>
     <string name="season_title">Season %1$d</string>
     <string name="episode_details_click_label">View episode details</string>
+    <string name="character_details_click_label">View character details</string>
     <string name="section_characters">Characters</string>
     <string name="label_aired">Aired: %1$s</string>
     <string name="label_origin">Origin: %1$s</string>
