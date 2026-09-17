@@ -63,6 +63,21 @@ class RickAndMortyApiTest {
     }
 
     @Test
+    fun searchEpisodesReturnsEmptyPageWhenApiAnswers404() = runTest {
+        val api = RickAndMortyApi(mockHttpClient(MockEngine {
+            respond(
+                content = """{"error":"There is nothing here"}""",
+                status = HttpStatusCode.NotFound,
+                headers = jsonHeaders
+            )
+        }))
+
+        val response = api.searchEpisodes(name = "nothing")
+
+        assertTrue(response.results.isEmpty())
+    }
+
+    @Test
     fun searchLocationsSendsOnlyGivenFiltersAndParsesPage() = runTest {
         val api = RickAndMortyApi(mockHttpClient(MockEngine { request ->
             requestedUrls += request.url
