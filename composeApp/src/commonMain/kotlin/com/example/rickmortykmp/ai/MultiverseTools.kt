@@ -3,23 +3,26 @@ package com.example.rickmortykmp.ai
 import com.example.rickmortykmp.domain.model.Character
 import com.example.rickmortykmp.domain.model.CharacterFilter
 import com.example.rickmortykmp.domain.model.CharacterStatus
+import com.example.rickmortykmp.domain.model.Episode
 import com.example.rickmortykmp.domain.model.LocationDetail
 import com.example.rickmortykmp.domain.model.LocationFilter
 import com.example.rickmortykmp.domain.usecase.GetCharacterDetailUseCase
 import com.example.rickmortykmp.domain.usecase.GetCharactersByIdsUseCase
 import com.example.rickmortykmp.domain.usecase.SearchCharactersUseCase
+import com.example.rickmortykmp.domain.usecase.SearchEpisodesUseCase
 import com.example.rickmortykmp.domain.usecase.SearchLocationsUseCase
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 private const val MAX_RESULTS = 20
 
-// Data lookups the AI agent can call. Results are short JSON so they fit in the model's context.
+// Data lookups the AI agent can call
 class MultiverseTools(
     private val searchCharactersUseCase: SearchCharactersUseCase,
     private val getCharacterDetailUseCase: GetCharacterDetailUseCase,
     private val getCharactersByIdsUseCase: GetCharactersByIdsUseCase,
-    private val searchLocationsUseCase: SearchLocationsUseCase
+    private val searchLocationsUseCase: SearchLocationsUseCase,
+    private val searchEpisodesUseCase: SearchEpisodesUseCase
 ) {
 
     suspend fun searchCharacters(
@@ -77,6 +80,20 @@ class MultiverseTools(
             onFailure = { errorJson(it.message ?: "Location search failed") }
         )
 
+    // code like "S02" (whole season) or "S02E01" (one episode).
+    suspend fun searchEpisodes(name: String? = null, code: String? = null): String =
+        searchEpisodesUseCase(name, code).fold(
+            onSuccess = { episodes ->
+                json.encodeToString(
+                    EpisodeSearchResult(
+                        episodes = episodes.take(MAX_RESULTS).map { it.toSummary() },
+                        hasMore = episodes.size > MAX_RESULTS
+                    )
+                )
+            },
+            onFailure = { errorJson(it.message ?: "Episode search failed") }
+        )
+
     private fun errorJson(message: String): String = json.encodeToString(ToolError(message))
 
     private companion object {
@@ -122,13 +139,40 @@ private data class LocationSummary(
     val residentIds: List<Int>
 )
 
+@Serializable
+private data class EpisodeSearchResult(
+    val episodes: List<EpisodeSummary>,
+    val hasMore: Boolean
+)
+
+@Serializable
+private data class EpisodeSummary(
+    val id: Int,
+    val name: String,
+    val code: String,
+    val airDate: String,
+    val characterCount: Int,
+    val characterIds: List<Int>
+)
+
+private fun Episode.toSummary() = EpisodeSummary(
+    id = id,
+    name = name,
+    code = episodeCode,
+    airDate = airDate,
+    characterCount = characters.size,
+    characterIds = characters.idsFromUrls().take(MAX_RESULTS)
+)
+
+private fun List<String>.idsFromUrls(): List<Int> = mapNotNull { it.substringAfterLast("/").toIntOrNull() }
+
 private fun LocationDetail.toSummary() = LocationSummary(
     id = id,
     name = name,
     type = type,
     dimension = dimension,
     residentCount = residents.size,
-    residentIds = residents.mapNotNull { it.substringAfterLast("/").toIntOrNull() }.take(MAX_RESULTS)
+    residentIds = residents.idsFromUrls().take(MAX_RESULTS)
 )
 
 private fun Character.toSummary() = CharacterSummary(

@@ -9,10 +9,13 @@ import com.example.rickmortykmp.domain.model.LocationPage
 import com.example.rickmortykmp.domain.usecase.GetCharacterDetailUseCase
 import com.example.rickmortykmp.domain.usecase.GetCharactersByIdsUseCase
 import com.example.rickmortykmp.domain.usecase.SearchCharactersUseCase
+import com.example.rickmortykmp.domain.usecase.SearchEpisodesUseCase
 import com.example.rickmortykmp.domain.usecase.SearchLocationsUseCase
 import com.example.rickmortykmp.fakes.FakeCharacterRepository
+import com.example.rickmortykmp.fakes.FakeEpisodeRepository
 import com.example.rickmortykmp.fakes.FakeLocationRepository
 import com.example.rickmortykmp.fakes.testCharacter
+import com.example.rickmortykmp.fakes.testEpisode
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
@@ -28,11 +31,13 @@ class MultiverseToolsTest {
 
     private val repository = FakeCharacterRepository()
     private val locationRepository = FakeLocationRepository()
+    private val episodeRepository = FakeEpisodeRepository()
     private val tools = MultiverseTools(
         SearchCharactersUseCase(repository),
         GetCharacterDetailUseCase(repository),
         GetCharactersByIdsUseCase(repository),
-        SearchLocationsUseCase(locationRepository)
+        SearchLocationsUseCase(locationRepository),
+        SearchEpisodesUseCase(episodeRepository)
     )
 
     @Test
@@ -90,5 +95,17 @@ class MultiverseToolsTest {
         val location = result.getValue("locations").jsonArray.single().jsonObject
         assertEquals(2, location.getValue("residentCount").jsonPrimitive.int)
         assertEquals(listOf(38, 45), location.getValue("residentIds").jsonArray.map { it.jsonPrimitive.int })
+    }
+
+    @Test
+    fun searchEpisodesByCodeReturnsCharacterIds() = runTest {
+        episodeRepository.searchResult = Result.success(listOf(testEpisode(id = 12, episodeCode = "S02E01", characterIds = listOf(1, 2))))
+
+        val result = Json.parseToJsonElement(tools.searchEpisodes(code = "S02")).jsonObject
+
+        assertEquals(null to "S02", episodeRepository.searchRequests.single())
+        val episode = result.getValue("episodes").jsonArray.single().jsonObject
+        assertEquals("S02E01", episode.getValue("code").jsonPrimitive.content)
+        assertEquals(listOf(1, 2), episode.getValue("characterIds").jsonArray.map { it.jsonPrimitive.int })
     }
 }

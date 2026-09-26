@@ -41,8 +41,12 @@ class RickAndMortyApi(private val httpClient: HttpClient) {
     suspend fun getEpisode(id: Int): EpisodeDto =
         httpClient.get("$EPISODE_ENDPOINT/$id").body()
 
-    suspend fun searchEpisodes(name: String): EpisodeResponseDto {
-        val response = httpClient.get(EPISODE_ENDPOINT) { parameter("name", name) }
+    // code matches any part of the episode code, case-insensitive: "S02" is a season, "S02E01" one episode.
+    suspend fun searchEpisodes(name: String? = null, code: String? = null): EpisodeResponseDto {
+        val response = httpClient.get(EPISODE_ENDPOINT) {
+            parameter("name", name)
+            parameter("episode", code)
+        }
         if (response.status == HttpStatusCode.NotFound) {
             return EpisodeResponseDto(info = PageInfoDto(), results = emptyList())
         }

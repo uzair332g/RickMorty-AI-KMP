@@ -6,5 +6,5 @@ import com.example.rickmortykmp.domain.model.EpisodeResponse
 interface EpisodeRepository {
     suspend fun getEpisodes(): Result<EpisodeResponse>
     suspend fun getEpisode(id: Int): Result<Episode>
-    suspend fun searchEpisodes(name: String): Result<List<Episode>>
+    suspend fun searchEpisodes(name: String? = null, code: String? = null): Result<List<Episode>>
 }

@@ -13,6 +13,7 @@ import com.example.rickmortykmp.domain.usecase.GetEpisodeCharactersUseCase
 import com.example.rickmortykmp.domain.usecase.GetEpisodeDetailUseCase
 import com.example.rickmortykmp.domain.usecase.GetEpisodesUseCase
 import com.example.rickmortykmp.domain.usecase.SearchCharactersUseCase
+import com.example.rickmortykmp.domain.usecase.SearchEpisodesUseCase
 import com.example.rickmortykmp.domain.usecase.SearchLocationsUseCase
 import com.example.rickmortykmp.presentation.viewmodel.CharacterDetailViewModel
 import com.example.rickmortykmp.presentation.viewmodel.EpisodeDetailViewModel
@@ -34,6 +35,7 @@ private val domainModule = module {
     factory { GetEpisodeCharactersUseCase(get()) }
     factory { SearchCharactersUseCase(get()) }
     factory { SearchLocationsUseCase(get()) }
+    factory { SearchEpisodesUseCase(get()) }
     factory { GetCharacterDetailUseCase(get()) }
     factory { GetCharactersByIdsUseCase(get()) }
 }

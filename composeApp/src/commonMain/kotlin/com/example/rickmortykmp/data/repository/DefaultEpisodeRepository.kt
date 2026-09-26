@@ -20,7 +20,10 @@ class DefaultEpisodeRepository(
         api.getEpisode(id).toDomain()
     }
 
-    override suspend fun searchEpisodes(name: String): Result<List<Episode>> = runCatching {
-        api.searchEpisodes(name).results.map { it.toDomain() }
+    override suspend fun searchEpisodes(name: String?, code: String?): Result<List<Episode>> = runCatching {
+        api.searchEpisodes(
+            name = name?.takeIf { it.isNotBlank() },
+            code = code?.takeIf { it.isNotBlank() }
+        ).results.map { it.toDomain() }
     }
 }

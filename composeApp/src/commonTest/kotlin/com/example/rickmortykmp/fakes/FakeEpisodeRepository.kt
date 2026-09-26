@@ -16,6 +16,7 @@ class FakeEpisodeRepository : EpisodeRepository {
     var getEpisodesCalls = 0
         private set
     val requestedEpisodeIds = mutableListOf<Int>()
+    val searchRequests = mutableListOf<Pair<String?, String?>>()
 
     override suspend fun getEpisodes(): Result<EpisodeResponse> {
         getEpisodesCalls++
@@ -29,7 +30,8 @@ class FakeEpisodeRepository : EpisodeRepository {
         return episodeResult
     }
 
-    override suspend fun searchEpisodes(name: String): Result<List<Episode>> {
+    override suspend fun searchEpisodes(name: String?, code: String?): Result<List<Episode>> {
+        searchRequests += name to code
         gate?.await()
         return searchResult
     }

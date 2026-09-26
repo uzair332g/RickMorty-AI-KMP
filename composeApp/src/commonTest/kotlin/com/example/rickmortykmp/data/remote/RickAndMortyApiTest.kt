@@ -63,6 +63,21 @@ class RickAndMortyApiTest {
     }
 
     @Test
+    fun searchEpisodesSendsCodeAsEpisodeFilter() = runTest {
+        val api = RickAndMortyApi(mockHttpClient(MockEngine { request ->
+            requestedUrls += request.url
+            respond(content = """{"info": {}, "results": []}""", headers = jsonHeaders)
+        }))
+
+        api.searchEpisodes(code = "S02")
+
+        val url = requestedUrls.single()
+        assertEquals("/api/episode", url.encodedPath)
+        assertEquals(setOf("episode"), url.parameters.names())
+        assertEquals("S02", url.parameters["episode"])
+    }
+
+    @Test
     fun searchEpisodesReturnsEmptyPageWhenApiAnswers404() = runTest {
         val api = RickAndMortyApi(mockHttpClient(MockEngine {
             respond(
