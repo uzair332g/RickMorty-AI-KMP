@@ -3,15 +3,23 @@ package com.example.rickmortykmp.ai
 import com.example.rickmortykmp.domain.model.Character
 import com.example.rickmortykmp.domain.model.CharacterFilter
 import com.example.rickmortykmp.domain.model.CharacterStatus
+import com.example.rickmortykmp.domain.model.LocationDetail
+import com.example.rickmortykmp.domain.model.LocationFilter
 import com.example.rickmortykmp.domain.usecase.GetCharacterDetailUseCase
+import com.example.rickmortykmp.domain.usecase.GetCharactersByIdsUseCase
 import com.example.rickmortykmp.domain.usecase.SearchCharactersUseCase
+import com.example.rickmortykmp.domain.usecase.SearchLocationsUseCase
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+
+private const val MAX_RESULTS = 20
 
 // Data lookups the AI agent can call. Results are short JSON so they fit in the model's context.
 class MultiverseTools(
     private val searchCharactersUseCase: SearchCharactersUseCase,
-    private val getCharacterDetailUseCase: GetCharacterDetailUseCase
+    private val getCharacterDetailUseCase: GetCharacterDetailUseCase,
+    private val getCharactersByIdsUseCase: GetCharactersByIdsUseCase,
+    private val searchLocationsUseCase: SearchLocationsUseCase
 ) {
 
     suspend fun searchCharacters(
@@ -44,10 +52,34 @@ class MultiverseTools(
             onFailure = { errorJson(it.message ?: "Character $id not found") }
         )
 
+    suspend fun getCharactersByIds(ids: List<Int>): String {
+        if (ids.size > MAX_RESULTS) return errorJson("Ask for at most $MAX_RESULTS characters at a time.")
+        return getCharactersByIdsUseCase(ids).fold(
+            onSuccess = { characters -> json.encodeToString(characters.map { it.toSummary() }) },
+            onFailure = { errorJson(it.message ?: "Character lookup failed") }
+        )
+    }
+
+    suspend fun searchLocations(
+        name: String? = null,
+        type: String? = null,
+        dimension: String? = null
+    ): String =
+        searchLocationsUseCase(LocationFilter(name = name, type = type, dimension = dimension)).fold(
+            onSuccess = { page ->
+                json.encodeToString(
+                    LocationSearchResult(
+                        locations = page.locations.take(MAX_RESULTS).map { it.toSummary() },
+                        hasMore = page.locations.size > MAX_RESULTS || page.nextPage != null
+                    )
+                )
+            },
+            onFailure = { errorJson(it.message ?: "Location search failed") }
+        )
+
     private fun errorJson(message: String): String = json.encodeToString(ToolError(message))
 
     private companion object {
-        const val MAX_RESULTS = 20
         val json = Json { encodeDefaults = true }
     }
 }
@@ -73,6 +105,31 @@ private data class CharacterSummary(
 
 @Serializable
 private data class ToolError(val error: String)
+
+@Serializable
+private data class LocationSearchResult(
+    val locations: List<LocationSummary>,
+    val hasMore: Boolean
+)
+
+@Serializable
+private data class LocationSummary(
+    val id: Int,
+    val name: String,
+    val type: String,
+    val dimension: String,
+    val residentCount: Int,
+    val residentIds: List<Int>
+)
+
+private fun LocationDetail.toSummary() = LocationSummary(
+    id = id,
+    name = name,
+    type = type,
+    dimension = dimension,
+    residentCount = residents.size,
+    residentIds = residents.mapNotNull { it.substringAfterLast("/").toIntOrNull() }.take(MAX_RESULTS)
+)
 
 private fun Character.toSummary() = CharacterSummary(
     id = id,

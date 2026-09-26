@@ -8,6 +8,7 @@ import com.example.rickmortykmp.domain.repository.CharacterRepository
 import com.example.rickmortykmp.domain.repository.EpisodeRepository
 import com.example.rickmortykmp.domain.repository.LocationRepository
 import com.example.rickmortykmp.domain.usecase.GetCharacterDetailUseCase
+import com.example.rickmortykmp.domain.usecase.GetCharactersByIdsUseCase
 import com.example.rickmortykmp.domain.usecase.GetEpisodeCharactersUseCase
 import com.example.rickmortykmp.domain.usecase.GetEpisodeDetailUseCase
 import com.example.rickmortykmp.domain.usecase.GetEpisodesUseCase
@@ -34,6 +35,7 @@ private val domainModule = module {
     factory { SearchCharactersUseCase(get()) }
     factory { SearchLocationsUseCase(get()) }
     factory { GetCharacterDetailUseCase(get()) }
+    factory { GetCharactersByIdsUseCase(get()) }
 }
 
 private val presentationModule = module {
