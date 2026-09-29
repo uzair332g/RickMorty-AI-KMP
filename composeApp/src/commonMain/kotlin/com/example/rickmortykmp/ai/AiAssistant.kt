@@ -1,0 +1,15 @@
+package com.example.rickmortykmp.ai
+
+import kotlinx.coroutines.flow.Flow
+
+interface AiAssistant {
+    fun ask(question: String, history: List<ChatTurn> = emptyList()): Flow<AssistantEvent>
+}
+
+data class ChatTurn(val question: String, val answer: String)
+
+sealed interface AssistantEvent {
+    data class ToolCalled(val tool: String) : AssistantEvent
+    data class Answer(val text: String) : AssistantEvent
+    data class Failed(val message: String) : AssistantEvent
+}
