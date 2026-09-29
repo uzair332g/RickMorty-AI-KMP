@@ -1,0 +1,70 @@
+package com.example.rickmortykmp.presentation.viewmodel
+
+import com.example.rickmortykmp.ai.AssistantEvent
+import com.example.rickmortykmp.ai.ChatTurn
+import com.example.rickmortykmp.fakes.FakeAiAssistant
+import com.example.rickmortykmp.presentation.model.ChatMessage
+import com.example.rickmortykmp.presentation.model.ChatUiState
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ChatViewModelTest {
+
+    private val assistant = FakeAiAssistant()
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun sendShowsThinkingWithToolThenAnswer() = runTest {
+        assistant.events = listOf(AssistantEvent.ToolCalled("search_characters"), AssistantEvent.Answer("Rick is alive."))
+        assistant.gate = CompletableDeferred()
+        val viewModel = ChatViewModel(assistant)
+
+        viewModel.send("  Is Rick alive?  ")
+        runCurrent()
+        assertEquals(
+            ChatUiState(listOf(ChatMessage.User("Is Rick alive?")), isThinking = true, currentTool = "search_characters"),
+            viewModel.uiState.value
+        )
+
+        assistant.gate!!.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(
+            ChatUiState(listOf(ChatMessage.User("Is Rick alive?"), ChatMessage.Assistant("Rick is alive."))),
+            viewModel.uiState.value
+        )
+    }
+
+    @Test
+    fun onlyAnsweredTurnsAreSentAsHistory() = runTest {
+        val viewModel = ChatViewModel(assistant)
+        assistant.events = listOf(AssistantEvent.Answer("Yes."))
+        viewModel.send("Is Rick alive?")
+        advanceUntilIdle()
+        assistant.events = listOf(AssistantEvent.Failed("Offline"))
+        viewModel.send("And Morty?")
+        advanceUntilIdle()
+
+        viewModel.send("And Summer?")
+        advanceUntilIdle()
+
+        assertEquals(listOf(ChatTurn("Is Rick alive?", "Yes.")), assistant.requests.last().second)
+        assertEquals(ChatMessage.Error("Offline"), viewModel.uiState.value.messages[3])
+    }
+}

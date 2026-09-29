@@ -16,6 +16,7 @@ import com.example.rickmortykmp.domain.usecase.SearchCharactersUseCase
 import com.example.rickmortykmp.domain.usecase.SearchEpisodesUseCase
 import com.example.rickmortykmp.domain.usecase.SearchLocationsUseCase
 import com.example.rickmortykmp.presentation.viewmodel.CharacterDetailViewModel
+import com.example.rickmortykmp.presentation.viewmodel.ChatViewModel
 import com.example.rickmortykmp.presentation.viewmodel.EpisodeDetailViewModel
 import com.example.rickmortykmp.presentation.viewmodel.EpisodeListViewModel
 import org.koin.core.module.Module
@@ -44,6 +45,7 @@ private val presentationModule = module {
     viewModelOf(::EpisodeListViewModel)
     viewModelOf(::EpisodeDetailViewModel)
     viewModelOf(::CharacterDetailViewModel)
+    viewModelOf(::ChatViewModel)
 }
 
 fun appModules(): List<Module> = listOf(networkModule, dataModule, domainModule, aiModule, presentationModule)

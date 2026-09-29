@@ -29,7 +29,7 @@ class KoogAiAssistant(
             }
         )
         send(AssistantEvent.Answer(agent.run(agentInput(question, history))))
-    }.catch { emit(AssistantEvent.Failed(it.message ?: "Something went wrong")) }
+    }.catch { emit(AssistantEvent.Failed("Couldn't reach the AI. Check your connection and try again.")) }
 
     private fun agentInput(question: String, history: List<ChatTurn>): String {
         if (history.isEmpty()) return question
