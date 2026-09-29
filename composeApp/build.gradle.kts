@@ -1,5 +1,7 @@
+import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -8,6 +10,7 @@ plugins {
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.composeHotReload)
     alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.buildKonfig)
 }
 
 kotlin {
@@ -60,6 +63,7 @@ kotlin {
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor3)
             implementation(libs.koog.agents)
+            implementation(libs.koog.google.client)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -107,6 +111,18 @@ android {
 
 dependencies {
     debugImplementation(libs.compose.uiTooling)
+}
+
+val localProperties = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+
+// Development only: the key is read from local.properties
+buildkonfig {
+    packageName = "com.example.rickmortykmp"
+    defaultConfigs {
+        buildConfigField(STRING, "GEMINI_API_KEY", localProperties.getProperty("GEMINI_API_KEY", ""))
+    }
 }
 
 compose.resources {

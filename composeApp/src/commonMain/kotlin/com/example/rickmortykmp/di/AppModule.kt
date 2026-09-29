@@ -46,4 +46,4 @@ private val presentationModule = module {
     viewModelOf(::CharacterDetailViewModel)
 }
 
-fun appModules(): List<Module> = listOf(networkModule, dataModule, domainModule, presentationModule)
+fun appModules(): List<Module> = listOf(networkModule, dataModule, domainModule, aiModule, presentationModule)
