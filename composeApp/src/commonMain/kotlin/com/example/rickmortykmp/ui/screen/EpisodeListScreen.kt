@@ -21,7 +21,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -58,6 +62,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import com.example.rickmortykmp.generated.resources.Res
 import com.example.rickmortykmp.generated.resources.app_title
+import com.example.rickmortykmp.generated.resources.chat_title
 import com.example.rickmortykmp.generated.resources.empty_no_episodes_found
 import com.example.rickmortykmp.generated.resources.episode_details_click_label
 import com.example.rickmortykmp.generated.resources.episodes_count
@@ -79,6 +84,7 @@ private object EpisodeListDefaults {
 @Composable
 fun EpisodeListScreen(
     onEpisodeClick: (Int) -> Unit,
+    onAskClick: () -> Unit,
     viewModel: EpisodeListViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -86,6 +92,7 @@ fun EpisodeListScreen(
     EpisodeListScreenContent(
         uiState = uiState,
         onEpisodeClick = onEpisodeClick,
+        onAskClick = onAskClick,
         onRetry = viewModel::refresh
     )
 }
@@ -95,6 +102,7 @@ fun EpisodeListScreen(
 private fun EpisodeListScreenContent(
     uiState: UIState<EpisodeListData>,
     onEpisodeClick: (Int) -> Unit,
+    onAskClick: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -102,9 +110,18 @@ private fun EpisodeListScreenContent(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(Res.string.app_title)) },
+                actions = {
+                    IconButton(onClick = onAskClick) {
+                        Icon(
+                            imageVector = Icons.Filled.AutoAwesome,
+                            contentDescription = stringResource(Res.string.chat_title)
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             )
         },
@@ -393,6 +410,7 @@ private fun EpisodeListScreenPreview() {
         EpisodeListScreenContent(
             uiState = UIState.Success(EpisodeListData(episodesBySeason = sampleEpisodes.groupBySeason())),
             onEpisodeClick = {},
+            onAskClick = {},
             onRetry = {}
         )
     }

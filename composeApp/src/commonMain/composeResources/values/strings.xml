@@ -28,6 +28,18 @@
     <string name="label_origin_title">Origin</string>
     <string name="label_last_known_location">Last known location</string>
     <string name="label_appears_in">Appears in</string>
+    <string name="chat_title">Ask the Multiverse</string>
+    <string name="chat_input_hint">Ask about characters, episodes, places…</string>
+    <string name="chat_send">Send</string>
+    <string name="chat_empty_title">Ask anything about Rick and Morty</string>
+    <string name="chat_suggestion_dead_ricks">Which Ricks are dead?</string>
+    <string name="chat_suggestion_pilot">Who appears in the pilot episode?</string>
+    <string name="chat_suggestion_earth">What is on Earth C-137?</string>
+    <string name="chat_thinking">Thinking…</string>
+    <string name="chat_tool_characters">Searching characters…</string>
+    <string name="chat_tool_character_lookup">Looking up characters…</string>
+    <string name="chat_tool_locations">Searching locations…</string>
+    <string name="chat_tool_episodes">Searching episodes…</string>
 
     <plurals name="episodes_count">
         <item quantity="one">%1$d episode</item>

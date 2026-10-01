@@ -1,0 +1,279 @@
+package com.example.rickmortykmp.ui.screen
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.example.rickmortykmp.generated.resources.Res
+import com.example.rickmortykmp.generated.resources.chat_empty_title
+import com.example.rickmortykmp.generated.resources.chat_input_hint
+import com.example.rickmortykmp.generated.resources.chat_send
+import com.example.rickmortykmp.generated.resources.chat_suggestion_dead_ricks
+import com.example.rickmortykmp.generated.resources.chat_suggestion_earth
+import com.example.rickmortykmp.generated.resources.chat_suggestion_pilot
+import com.example.rickmortykmp.generated.resources.chat_thinking
+import com.example.rickmortykmp.generated.resources.chat_title
+import com.example.rickmortykmp.generated.resources.chat_tool_character_lookup
+import com.example.rickmortykmp.generated.resources.chat_tool_characters
+import com.example.rickmortykmp.generated.resources.chat_tool_episodes
+import com.example.rickmortykmp.generated.resources.chat_tool_locations
+import com.example.rickmortykmp.generated.resources.content_description_back
+import com.example.rickmortykmp.presentation.model.ChatMessage
+import com.example.rickmortykmp.presentation.model.ChatUiState
+import com.example.rickmortykmp.presentation.viewmodel.ChatViewModel
+import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
+import com.example.rickmortykmp.ui.theme.spacing
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+
+private val BubbleMaxWidth = 320.dp
+
+@Composable
+fun ChatScreen(
+    onNavigateBack: () -> Unit,
+    viewModel: ChatViewModel = koinViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    ChatScreenContent(
+        uiState = uiState,
+        onSend = viewModel::send,
+        onNavigateBack = onNavigateBack
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChatScreenContent(
+    uiState: ChatUiState,
+    onSend: (String) -> Unit,
+    onNavigateBack: () -> Unit
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(Res.string.chat_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(Res.string.content_description_back)
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            )
+        },
+        bottomBar = {
+            ChatInput(enabled = !uiState.isThinking, onSend = onSend)
+        }
+    ) { padding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
+            if (uiState.messages.isEmpty()) {
+                Suggestions(onSend = onSend, modifier = Modifier.align(Alignment.Center))
+            } else {
+                MessageList(uiState = uiState)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MessageList(uiState: ChatUiState) {
+    val listState = rememberLazyListState()
+    val itemCount = uiState.messages.size + if (uiState.isThinking) 1 else 0
+
+    LaunchedEffect(itemCount) {
+        if (itemCount > 0) listState.animateScrollToItem(itemCount - 1)
+    }
+
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(MaterialTheme.spacing.extraLarge),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
+    ) {
+        items(uiState.messages) { message ->
+            MessageBubble(message)
+        }
+        if (uiState.isThinking) {
+            item { ThinkingRow(tool = uiState.currentTool) }
+        }
+    }
+}
+
+@Composable
+private fun MessageBubble(message: ChatMessage) {
+    val isUser = message is ChatMessage.User
+    val (container, content) = when (message) {
+        is ChatMessage.User -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+        is ChatMessage.Assistant -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+        is ChatMessage.Error -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
+    ) {
+        Surface(
+            color = container,
+            contentColor = content,
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier.widthIn(max = BubbleMaxWidth)
+        ) {
+            Text(
+                text = message.text,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(MaterialTheme.spacing.large)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ThinkingRow(tool: String?) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
+    ) {
+        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+        Text(
+            text = stringResource(toolLabel(tool)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+private fun toolLabel(tool: String?): StringResource = when (tool) {
+    "search_characters" -> Res.string.chat_tool_characters
+    "get_character", "get_characters_by_ids" -> Res.string.chat_tool_character_lookup
+    "search_locations" -> Res.string.chat_tool_locations
+    "search_episodes" -> Res.string.chat_tool_episodes
+    else -> Res.string.chat_thinking
+}
+
+@Composable
+private fun Suggestions(onSend: (String) -> Unit, modifier: Modifier = Modifier) {
+    val suggestions = listOf(
+        stringResource(Res.string.chat_suggestion_dead_ricks),
+        stringResource(Res.string.chat_suggestion_pilot),
+        stringResource(Res.string.chat_suggestion_earth)
+    )
+    Column(
+        modifier = modifier.padding(MaterialTheme.spacing.section),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
+    ) {
+        Text(
+            text = stringResource(Res.string.chat_empty_title),
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center
+        )
+        suggestions.forEach { suggestion ->
+            SuggestionChip(onClick = { onSend(suggestion) }, label = { Text(suggestion) })
+        }
+    }
+}
+
+@Composable
+private fun ChatInput(enabled: Boolean, onSend: (String) -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    val canSend = enabled && text.isNotBlank()
+
+    Surface(tonalElevation = 3.dp) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .padding(MaterialTheme.spacing.medium),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                placeholder = { Text(stringResource(Res.string.chat_input_hint)) },
+                maxLines = 4,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(
+                enabled = canSend,
+                onClick = {
+                    onSend(text)
+                    text = ""
+                }
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Send,
+                    contentDescription = stringResource(Res.string.chat_send)
+                )
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun ChatScreenPreview() {
+    RickAndMortyTheme {
+        ChatScreenContent(
+            uiState = ChatUiState(
+                messages = listOf(
+                    ChatMessage.User("Which Ricks are dead?"),
+                    ChatMessage.Assistant("Here are 3 dead Ricks: Alien Rick, Cop Rick and Simple Rick."),
+                    ChatMessage.User("And Mortys?")
+                ),
+                isThinking = true,
+                currentTool = "search_characters"
+            ),
+            onSend = {},
+            onNavigateBack = {}
+        )
+    }
+}

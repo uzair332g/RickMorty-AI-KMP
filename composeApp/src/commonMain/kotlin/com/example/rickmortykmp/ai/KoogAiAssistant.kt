@@ -47,7 +47,7 @@ class KoogAiAssistant(
             Use the tools to look up facts; never guess IDs, names or statuses.
             Tools return at most 20 items; say so when "hasMore" is true.
             If a tool returns an "error", fix the arguments and try again, or explain the problem.
-            Keep answers short and friendly.
+            Keep answers short and friendly. Reply in plain text without markdown.
         """.trimIndent()
     }
 }
