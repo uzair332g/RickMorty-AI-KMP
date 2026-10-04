@@ -13,6 +13,7 @@ fun multiverseToolRegistry(tools: MultiverseTools): ToolRegistry = ToolRegistry 
     tool(GetCharactersByIdsTool(tools))
     tool(SearchLocationsTool(tools))
     tool(SearchEpisodesTool(tools))
+    tool(GetCharactersInSeasonTool(tools))
 }
 
 class SearchCharactersTool(private val tools: MultiverseTools) : SimpleTool<SearchCharactersTool.Args>(
@@ -97,4 +98,22 @@ class SearchEpisodesTool(private val tools: MultiverseTools) : SimpleTool<Search
     )
 
     override suspend fun execute(args: Args): String = tools.searchEpisodes(args.name, args.code)
+}
+
+class GetCharactersInSeasonTool(private val tools: MultiverseTools) : SimpleTool<GetCharactersInSeasonTool.Args>(
+    argsType = typeToken<Args>(),
+    name = "get_characters_in_season",
+    description = "All characters appearing in a season, optionally filtered by status, in one call. " +
+        "Prefer this over looking up episodes one by one. Status is the character's current status, " +
+        "not the episode they died in. Returns at most 20 plus matchingCount."
+) {
+    @Serializable
+    data class Args(
+        @property:LLMDescription("Season code, e.g. \"S02\"")
+        val season: String,
+        @property:LLMDescription("alive, dead or unknown")
+        val status: String? = null
+    )
+
+    override suspend fun execute(args: Args): String = tools.getCharactersInSeason(args.season, args.status)
 }

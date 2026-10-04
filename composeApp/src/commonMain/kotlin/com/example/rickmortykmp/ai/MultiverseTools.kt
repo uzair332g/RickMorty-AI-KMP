@@ -15,6 +15,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 private const val MAX_RESULTS = 20
+private val SEASON_CODE = Regex("S\\d{2}")
 
 // Data lookups the AI agent can call
 class MultiverseTools(
@@ -32,8 +33,7 @@ class MultiverseTools(
         gender: String? = null
     ): String {
         val parsedStatus = status?.takeIf { it.isNotBlank() }?.let { value ->
-            CharacterStatus.entries.find { it.name.equals(value.trim(), ignoreCase = true) }
-                ?: return errorJson("Unknown status '$value'. Use alive, dead or unknown.")
+            parseStatus(value) ?: return errorJson(unknownStatus(value))
         }
         val filter = CharacterFilter(name = name, status = parsedStatus, species = species, gender = gender)
         return searchCharactersUseCase(filter).fold(
@@ -94,12 +94,54 @@ class MultiverseTools(
             onFailure = { errorJson(it.message ?: "Episode search failed") }
         )
 
+    // Season-wide questions in one call; otherwise the agent needs one lookup per episode and runs out of steps.
+    suspend fun getCharactersInSeason(season: String, status: String? = null): String {
+        val code = season.trim().uppercase()
+        if (!SEASON_CODE.matches(code)) return errorJson("Season must look like S02.")
+        val statusFilter = status?.takeIf { it.isNotBlank() }?.let { value ->
+            parseStatus(value) ?: return errorJson(unknownStatus(value))
+        }
+        val episodes = searchEpisodesUseCase(code = code).getOrElse {
+            return errorJson(it.message ?: "Episode search failed")
+        }
+        if (episodes.isEmpty()) return errorJson("No episodes found for $code.")
+
+        val ids = episodes.flatMap { it.characters.idsFromUrls() }.distinct()
+        val characters = getCharactersByIdsUseCase(ids).getOrElse {
+            return errorJson(it.message ?: "Character lookup failed")
+        }
+        val matching = characters.filter { statusFilter == null || it.status == statusFilter }
+        return json.encodeToString(
+            SeasonCharactersResult(
+                season = code,
+                episodeCount = episodes.size,
+                matchingCount = matching.size,
+                characters = matching.take(MAX_RESULTS).map { it.toSummary() },
+                hasMore = matching.size > MAX_RESULTS
+            )
+        )
+    }
+
+    private fun parseStatus(value: String): CharacterStatus? =
+        CharacterStatus.entries.find { it.name.equals(value.trim(), ignoreCase = true) }
+
+    private fun unknownStatus(value: String) = "Unknown status '$value'. Use alive, dead or unknown."
+
     private fun errorJson(message: String): String = json.encodeToString(ToolError(message))
 
     private companion object {
         val json = Json { encodeDefaults = true }
     }
 }
+
+@Serializable
+private data class SeasonCharactersResult(
+    val season: String,
+    val episodeCount: Int,
+    val matchingCount: Int,
+    val characters: List<CharacterSummary>,
+    val hasMore: Boolean
+)
 
 @Serializable
 private data class CharacterSearchResult(

@@ -108,4 +108,24 @@ class MultiverseToolsTest {
         assertEquals("S02E01", episode.getValue("code").jsonPrimitive.content)
         assertEquals(listOf(1, 2), episode.getValue("characterIds").jsonArray.map { it.jsonPrimitive.int })
     }
+
+    @Test
+    fun charactersInSeasonFetchesAllEpisodeCharactersInOneBatchAndFiltersByStatus() = runTest {
+        episodeRepository.searchResult = Result.success(
+            listOf(
+                testEpisode(id = 12, episodeCode = "S02E01", characterIds = listOf(1, 2)),
+                testEpisode(id = 13, episodeCode = "S02E02", characterIds = listOf(2, 3))
+            )
+        )
+        repository.charactersResult = Result.success(
+            listOf(testCharacter(1), testCharacter(2).copy(status = CharacterStatus.Dead), testCharacter(3))
+        )
+
+        val result = Json.parseToJsonElement(tools.getCharactersInSeason("s02", status = "dead")).jsonObject
+
+        assertEquals(null to "S02", episodeRepository.searchRequests.single())
+        assertEquals(listOf(listOf(1, 2, 3)), repository.requestedIdLists)
+        assertEquals(1, result.getValue("matchingCount").jsonPrimitive.int)
+        assertEquals(2, result.getValue("characters").jsonArray.single().jsonObject.getValue("id").jsonPrimitive.int)
+    }
 }
