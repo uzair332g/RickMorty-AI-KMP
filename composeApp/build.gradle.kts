@@ -64,6 +64,7 @@ kotlin {
             implementation(libs.coil.network.ktor3)
             implementation(libs.koog.agents)
             implementation(libs.koog.google.client)
+            implementation(libs.kotlin.logging)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

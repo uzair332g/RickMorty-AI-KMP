@@ -11,5 +11,7 @@ data class ChatTurn(val question: String, val answer: String)
 sealed interface AssistantEvent {
     data class ToolCalled(val tool: String) : AssistantEvent
     data class Answer(val text: String) : AssistantEvent
-    data class Failed(val message: String) : AssistantEvent
+    data class Failed(val error: AssistantError) : AssistantEvent
 }
+
+enum class AssistantError { MissingKey, InvalidKey, QuotaExceeded, TooManySteps, ServiceUnavailable, Network }

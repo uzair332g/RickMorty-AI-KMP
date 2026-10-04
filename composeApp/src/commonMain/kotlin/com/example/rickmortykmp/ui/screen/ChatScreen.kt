@@ -41,7 +41,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.rickmortykmp.ai.AssistantError
 import com.example.rickmortykmp.generated.resources.Res
+import com.example.rickmortykmp.generated.resources.chat_error_invalid_key
+import com.example.rickmortykmp.generated.resources.chat_error_missing_key
+import com.example.rickmortykmp.generated.resources.chat_error_network
+import com.example.rickmortykmp.generated.resources.chat_error_quota
+import com.example.rickmortykmp.generated.resources.chat_error_service
+import com.example.rickmortykmp.generated.resources.chat_error_too_many_steps
 import com.example.rickmortykmp.generated.resources.chat_empty_title
 import com.example.rickmortykmp.generated.resources.chat_input_hint
 import com.example.rickmortykmp.generated.resources.chat_send
@@ -168,7 +175,11 @@ private fun MessageBubble(message: ChatMessage) {
             modifier = Modifier.widthIn(max = BubbleMaxWidth)
         ) {
             Text(
-                text = message.text,
+                text = when (message) {
+                    is ChatMessage.User -> message.text
+                    is ChatMessage.Assistant -> message.text
+                    is ChatMessage.Error -> stringResource(message.error.label())
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(MaterialTheme.spacing.large)
             )
@@ -189,6 +200,15 @@ private fun ThinkingRow(tool: String?) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
+}
+
+private fun AssistantError.label(): StringResource = when (this) {
+    AssistantError.MissingKey -> Res.string.chat_error_missing_key
+    AssistantError.InvalidKey -> Res.string.chat_error_invalid_key
+    AssistantError.QuotaExceeded -> Res.string.chat_error_quota
+    AssistantError.TooManySteps -> Res.string.chat_error_too_many_steps
+    AssistantError.ServiceUnavailable -> Res.string.chat_error_service
+    AssistantError.Network -> Res.string.chat_error_network
 }
 
 private fun toolLabel(tool: String?): StringResource = when (tool) {

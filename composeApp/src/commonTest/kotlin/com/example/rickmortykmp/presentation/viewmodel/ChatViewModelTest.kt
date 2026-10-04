@@ -1,5 +1,6 @@
 package com.example.rickmortykmp.presentation.viewmodel
 
+import com.example.rickmortykmp.ai.AssistantError
 import com.example.rickmortykmp.ai.AssistantEvent
 import com.example.rickmortykmp.ai.ChatTurn
 import com.example.rickmortykmp.fakes.FakeAiAssistant
@@ -57,7 +58,7 @@ class ChatViewModelTest {
         assistant.events = listOf(AssistantEvent.Answer("Yes."))
         viewModel.send("Is Rick alive?")
         advanceUntilIdle()
-        assistant.events = listOf(AssistantEvent.Failed("Offline"))
+        assistant.events = listOf(AssistantEvent.Failed(AssistantError.Network))
         viewModel.send("And Morty?")
         advanceUntilIdle()
 
@@ -65,6 +66,6 @@ class ChatViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf(ChatTurn("Is Rick alive?", "Yes.")), assistant.requests.last().second)
-        assertEquals(ChatMessage.Error("Offline"), viewModel.uiState.value.messages[3])
+        assertEquals(ChatMessage.Error(AssistantError.Network), viewModel.uiState.value.messages[3])
     }
 }

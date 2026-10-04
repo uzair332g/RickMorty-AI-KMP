@@ -1,5 +1,7 @@
 package com.example.rickmortykmp.presentation.model
 
+import com.example.rickmortykmp.ai.AssistantError
+
 data class ChatUiState(
     val messages: List<ChatMessage> = emptyList(),
     val isThinking: Boolean = false,
@@ -7,9 +9,7 @@ data class ChatUiState(
 )
 
 sealed interface ChatMessage {
-    val text: String
-
-    data class User(override val text: String) : ChatMessage
-    data class Assistant(override val text: String) : ChatMessage
-    data class Error(override val text: String) : ChatMessage
+    data class User(val text: String) : ChatMessage
+    data class Assistant(val text: String) : ChatMessage
+    data class Error(val error: AssistantError) : ChatMessage
 }

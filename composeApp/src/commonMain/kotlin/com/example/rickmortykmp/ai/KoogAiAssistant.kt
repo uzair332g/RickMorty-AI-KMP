@@ -5,9 +5,12 @@ import ai.koog.agents.core.tools.ToolRegistry
 import ai.koog.agents.features.eventHandler.feature.EventHandler
 import ai.koog.prompt.executor.model.PromptExecutor
 import ai.koog.prompt.llm.LLModel
+import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.channelFlow
+
+private val logger = KotlinLogging.logger {}
 
 class KoogAiAssistant(
     private val executor: PromptExecutor,
@@ -29,7 +32,10 @@ class KoogAiAssistant(
             }
         )
         send(AssistantEvent.Answer(agent.run(agentInput(question, history))))
-    }.catch { emit(AssistantEvent.Failed("Couldn't reach the AI. Check your connection and try again.")) }
+    }.catch { error ->
+        logger.warn(error) { "Assistant request failed" }
+        emit(AssistantEvent.Failed(error.toAssistantError()))
+    }
 
     private fun agentInput(question: String, history: List<ChatTurn>): String {
         if (history.isEmpty()) return question

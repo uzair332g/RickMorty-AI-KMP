@@ -40,6 +40,12 @@
     <string name="chat_tool_character_lookup">Looking up characters…</string>
     <string name="chat_tool_locations">Searching locations…</string>
     <string name="chat_tool_episodes">Searching episodes…</string>
+    <string name="chat_error_missing_key">No Gemini API key. Add GEMINI_API_KEY to local.properties and rebuild.</string>
+    <string name="chat_error_invalid_key">The Gemini API key was rejected. Check GEMINI_API_KEY in local.properties.</string>
+    <string name="chat_error_quota">The daily AI limit is used up. Try again later.</string>
+    <string name="chat_error_too_many_steps">That question needed too many lookups. Try asking something more specific.</string>
+    <string name="chat_error_service">The AI service is having trouble. Try again in a moment.</string>
+    <string name="chat_error_network">Couldn’t reach the AI. Check your connection and try again.</string>
 
     <plurals name="episodes_count">
         <item quantity="one">%1$d episode</item>

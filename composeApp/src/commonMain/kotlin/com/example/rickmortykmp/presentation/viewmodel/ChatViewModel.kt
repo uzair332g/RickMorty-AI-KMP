@@ -37,7 +37,7 @@ class ChatViewModel(
                         history += ChatTurn(text, event.text)
                         finish(ChatMessage.Assistant(event.text))
                     }
-                    is AssistantEvent.Failed -> finish(ChatMessage.Error(event.message))
+                    is AssistantEvent.Failed -> finish(ChatMessage.Error(event.error))
                 }
             }
         }
