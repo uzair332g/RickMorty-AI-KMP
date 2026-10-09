@@ -7,6 +7,7 @@ import com.example.rickmortykmp.ai.AssistantEvent
 import com.example.rickmortykmp.ai.ChatTurn
 import com.example.rickmortykmp.presentation.model.ChatMessage
 import com.example.rickmortykmp.presentation.model.ChatUiState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,13 +24,15 @@ class ChatViewModel(
     // Only answered turns are sent as context; failed questions are left out.
     private val history = mutableListOf<ChatTurn>()
 
+    private var askJob: Job? = null
+
     fun send(question: String) {
         val text = question.trim()
         if (text.isEmpty() || _uiState.value.isThinking) return
 
         _uiState.update { it.copy(messages = it.messages + ChatMessage.User(text), isThinking = true) }
 
-        viewModelScope.launch {
+        askJob = viewModelScope.launch {
             assistant.ask(text, history.toList()).collect { event ->
                 when (event) {
                     is AssistantEvent.ToolCalled -> _uiState.update { it.copy(currentTool = event.tool) }
@@ -41,6 +44,13 @@ class ChatViewModel(
                 }
             }
         }
+    }
+
+    // Cancelling the job also cancels the agent and its pending model call. The question stays out of history.
+    fun stop() {
+        askJob?.cancel()
+        askJob = null
+        _uiState.update { it.copy(isThinking = false, currentTool = null) }
     }
 
     private fun finish(message: ChatMessage) {

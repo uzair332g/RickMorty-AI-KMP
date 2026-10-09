@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -52,6 +53,7 @@ import com.example.rickmortykmp.generated.resources.chat_error_too_many_steps
 import com.example.rickmortykmp.generated.resources.chat_empty_title
 import com.example.rickmortykmp.generated.resources.chat_input_hint
 import com.example.rickmortykmp.generated.resources.chat_send
+import com.example.rickmortykmp.generated.resources.chat_stop
 import com.example.rickmortykmp.generated.resources.chat_suggestion_dead_ricks
 import com.example.rickmortykmp.generated.resources.chat_suggestion_earth
 import com.example.rickmortykmp.generated.resources.chat_suggestion_pilot
@@ -83,6 +85,7 @@ fun ChatScreen(
     ChatScreenContent(
         uiState = uiState,
         onSend = viewModel::send,
+        onStop = viewModel::stop,
         onNavigateBack = onNavigateBack
     )
 }
@@ -92,6 +95,7 @@ fun ChatScreen(
 private fun ChatScreenContent(
     uiState: ChatUiState,
     onSend: (String) -> Unit,
+    onStop: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
     Scaffold(
@@ -114,7 +118,7 @@ private fun ChatScreenContent(
             )
         },
         bottomBar = {
-            ChatInput(enabled = !uiState.isThinking, onSend = onSend)
+            ChatInput(isThinking = uiState.isThinking, onSend = onSend, onStop = onStop)
         }
     ) { padding ->
         Box(
@@ -243,9 +247,8 @@ private fun Suggestions(onSend: (String) -> Unit, modifier: Modifier = Modifier)
 }
 
 @Composable
-private fun ChatInput(enabled: Boolean, onSend: (String) -> Unit) {
+private fun ChatInput(isThinking: Boolean, onSend: (String) -> Unit, onStop: () -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
-    val canSend = enabled && text.isNotBlank()
 
     Surface(tonalElevation = 3.dp) {
         Row(
@@ -262,17 +265,26 @@ private fun ChatInput(enabled: Boolean, onSend: (String) -> Unit) {
                 maxLines = 4,
                 modifier = Modifier.weight(1f)
             )
-            IconButton(
-                enabled = canSend,
-                onClick = {
-                    onSend(text)
-                    text = ""
+            if (isThinking) {
+                IconButton(onClick = onStop) {
+                    Icon(
+                        imageVector = Icons.Filled.Stop,
+                        contentDescription = stringResource(Res.string.chat_stop)
+                    )
                 }
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Send,
-                    contentDescription = stringResource(Res.string.chat_send)
-                )
+            } else {
+                IconButton(
+                    enabled = text.isNotBlank(),
+                    onClick = {
+                        onSend(text)
+                        text = ""
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Send,
+                        contentDescription = stringResource(Res.string.chat_send)
+                    )
+                }
             }
         }
     }
@@ -293,6 +305,7 @@ private fun ChatScreenPreview() {
                 currentTool = "search_characters"
             ),
             onSend = {},
+            onStop = {},
             onNavigateBack = {}
         )
     }

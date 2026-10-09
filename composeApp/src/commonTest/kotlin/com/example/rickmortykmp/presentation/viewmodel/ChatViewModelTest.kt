@@ -68,4 +68,19 @@ class ChatViewModelTest {
         assertEquals(listOf(ChatTurn("Is Rick alive?", "Yes.")), assistant.requests.last().second)
         assertEquals(ChatMessage.Error(AssistantError.Network), viewModel.uiState.value.messages[3])
     }
+
+    @Test
+    fun stopCancelsTheRequestSoItsAnswerIsNeverShown() = runTest {
+        assistant.events = listOf(AssistantEvent.Answer("Too late."))
+        assistant.gate = CompletableDeferred()
+        val viewModel = ChatViewModel(assistant)
+        viewModel.send("Is Rick alive?")
+        runCurrent()
+
+        viewModel.stop()
+        assistant.gate!!.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(ChatUiState(listOf(ChatMessage.User("Is Rick alive?"))), viewModel.uiState.value)
+    }
 }
