@@ -66,7 +66,7 @@ class ChatViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf(ChatTurn("Is Rick alive?", "Yes.")), assistant.requests.last().second)
-        assertEquals(ChatMessage.Error(AssistantError.Network), viewModel.uiState.value.messages[3])
+        assertEquals(ChatMessage.Error(AssistantError.Network, "And Morty?"), viewModel.uiState.value.messages[3])
     }
 
     @Test
@@ -82,5 +82,23 @@ class ChatViewModelTest {
         advanceUntilIdle()
 
         assertEquals(ChatUiState(listOf(ChatMessage.User("Is Rick alive?"))), viewModel.uiState.value)
+    }
+
+    @Test
+    fun retryReplacesErrorWithAnswerToSameQuestion() = runTest {
+        val viewModel = ChatViewModel(assistant)
+        assistant.events = listOf(AssistantEvent.Failed(AssistantError.Network))
+        viewModel.send("Is Rick alive?")
+        advanceUntilIdle()
+
+        assistant.events = listOf(AssistantEvent.Answer("Yes."))
+        viewModel.retry()
+        advanceUntilIdle()
+
+        assertEquals(listOf("Is Rick alive?", "Is Rick alive?"), assistant.requests.map { it.first })
+        assertEquals(
+            listOf(ChatMessage.User("Is Rick alive?"), ChatMessage.Assistant("Yes.")),
+            viewModel.uiState.value.messages
+        )
     }
 }

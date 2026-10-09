@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -28,6 +28,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -44,6 +45,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.rickmortykmp.ai.AssistantError
 import com.example.rickmortykmp.generated.resources.Res
+import com.example.rickmortykmp.generated.resources.button_try_again
 import com.example.rickmortykmp.generated.resources.chat_error_invalid_key
 import com.example.rickmortykmp.generated.resources.chat_error_missing_key
 import com.example.rickmortykmp.generated.resources.chat_error_network
@@ -86,6 +88,7 @@ fun ChatScreen(
         uiState = uiState,
         onSend = viewModel::send,
         onStop = viewModel::stop,
+        onRetry = viewModel::retry,
         onNavigateBack = onNavigateBack
     )
 }
@@ -96,6 +99,7 @@ private fun ChatScreenContent(
     uiState: ChatUiState,
     onSend: (String) -> Unit,
     onStop: () -> Unit,
+    onRetry: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
     Scaffold(
@@ -129,14 +133,14 @@ private fun ChatScreenContent(
             if (uiState.messages.isEmpty()) {
                 Suggestions(onSend = onSend, modifier = Modifier.align(Alignment.Center))
             } else {
-                MessageList(uiState = uiState)
+                MessageList(uiState = uiState, onRetry = onRetry)
             }
         }
     }
 }
 
 @Composable
-private fun MessageList(uiState: ChatUiState) {
+private fun MessageList(uiState: ChatUiState, onRetry: () -> Unit) {
     val listState = rememberLazyListState()
     val itemCount = uiState.messages.size + if (uiState.isThinking) 1 else 0
 
@@ -150,8 +154,10 @@ private fun MessageList(uiState: ChatUiState) {
         contentPadding = PaddingValues(MaterialTheme.spacing.extraLarge),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
     ) {
-        items(uiState.messages) { message ->
-            MessageBubble(message)
+        itemsIndexed(uiState.messages) { index, message ->
+            val canRetry = message is ChatMessage.Error && message.error.isRetryable &&
+                index == uiState.messages.lastIndex && !uiState.isThinking
+            MessageBubble(message, onRetry = onRetry.takeIf { canRetry })
         }
         if (uiState.isThinking) {
             item { ThinkingRow(tool = uiState.currentTool) }
@@ -160,7 +166,7 @@ private fun MessageList(uiState: ChatUiState) {
 }
 
 @Composable
-private fun MessageBubble(message: ChatMessage) {
+private fun MessageBubble(message: ChatMessage, onRetry: (() -> Unit)?) {
     val isUser = message is ChatMessage.User
     val (container, content) = when (message) {
         is ChatMessage.User -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
@@ -178,15 +184,21 @@ private fun MessageBubble(message: ChatMessage) {
             shape = MaterialTheme.shapes.large,
             modifier = Modifier.widthIn(max = BubbleMaxWidth)
         ) {
-            Text(
-                text = when (message) {
-                    is ChatMessage.User -> message.text
-                    is ChatMessage.Assistant -> message.text
-                    is ChatMessage.Error -> stringResource(message.error.label())
-                },
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.padding(MaterialTheme.spacing.large)
-            )
+            Column(modifier = Modifier.padding(MaterialTheme.spacing.large)) {
+                Text(
+                    text = when (message) {
+                        is ChatMessage.User -> message.text
+                        is ChatMessage.Assistant -> message.text
+                        is ChatMessage.Error -> stringResource(message.error.label())
+                    },
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                if (onRetry != null) {
+                    TextButton(onClick = onRetry, modifier = Modifier.align(Alignment.End)) {
+                        Text(stringResource(Res.string.button_try_again))
+                    }
+                }
+            }
         }
     }
 }
@@ -205,6 +217,10 @@ private fun ThinkingRow(tool: String?) {
         )
     }
 }
+
+// Retrying only helps for temporary problems; a bad key or a used-up quota would fail again.
+private val AssistantError.isRetryable: Boolean
+    get() = this == AssistantError.Network || this == AssistantError.ServiceUnavailable
 
 private fun AssistantError.label(): StringResource = when (this) {
     AssistantError.MissingKey -> Res.string.chat_error_missing_key
@@ -306,6 +322,7 @@ private fun ChatScreenPreview() {
             ),
             onSend = {},
             onStop = {},
+            onRetry = {},
             onNavigateBack = {}
         )
     }

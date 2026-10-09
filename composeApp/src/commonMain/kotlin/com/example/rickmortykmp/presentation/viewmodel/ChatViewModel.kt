@@ -31,7 +31,19 @@ class ChatViewModel(
         if (text.isEmpty() || _uiState.value.isThinking) return
 
         _uiState.update { it.copy(messages = it.messages + ChatMessage.User(text), isThinking = true) }
+        ask(text)
+    }
 
+    // Retries only the latest message, so the new answer appears right under its question.
+    fun retry() {
+        val failed = _uiState.value.messages.lastOrNull() as? ChatMessage.Error ?: return
+        if (_uiState.value.isThinking) return
+
+        _uiState.update { it.copy(messages = it.messages.dropLast(1), isThinking = true) }
+        ask(failed.question)
+    }
+
+    private fun ask(text: String) {
         askJob = viewModelScope.launch {
             assistant.ask(text, history.toList()).collect { event ->
                 when (event) {
@@ -40,7 +52,7 @@ class ChatViewModel(
                         history += ChatTurn(text, event.text)
                         finish(ChatMessage.Assistant(event.text))
                     }
-                    is AssistantEvent.Failed -> finish(ChatMessage.Error(event.error))
+                    is AssistantEvent.Failed -> finish(ChatMessage.Error(event.error, text))
                 }
             }
         }

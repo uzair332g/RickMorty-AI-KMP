@@ -11,5 +11,5 @@ data class ChatUiState(
 sealed interface ChatMessage {
     data class User(val text: String) : ChatMessage
     data class Assistant(val text: String) : ChatMessage
-    data class Error(val error: AssistantError) : ChatMessage
+    data class Error(val error: AssistantError, val question: String) : ChatMessage
 }
