@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -40,6 +42,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -265,6 +274,12 @@ private fun Suggestions(onSend: (String) -> Unit, modifier: Modifier = Modifier)
 @Composable
 private fun ChatInput(isThinking: Boolean, onSend: (String) -> Unit, onStop: () -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
+    val submit = {
+        if (!isThinking && text.isNotBlank()) {
+            onSend(text)
+            text = ""
+        }
+    }
 
     Surface(tonalElevation = 3.dp) {
         Row(
@@ -279,7 +294,19 @@ private fun ChatInput(isThinking: Boolean, onSend: (String) -> Unit, onStop: () 
                 onValueChange = { text = it },
                 placeholder = { Text(stringResource(Res.string.chat_input_hint)) },
                 maxLines = 4,
-                modifier = Modifier.weight(1f)
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { submit() }),
+                modifier = Modifier
+                    .weight(1f)
+                    // Hardware keyboards: Enter sends, Shift+Enter adds a new line.
+                    .onPreviewKeyEvent { event ->
+                        if (event.key == Key.Enter && !event.isShiftPressed && event.type == KeyEventType.KeyDown) {
+                            submit()
+                            true
+                        } else {
+                            false
+                        }
+                    }
             )
             if (isThinking) {
                 IconButton(onClick = onStop) {
@@ -291,10 +318,7 @@ private fun ChatInput(isThinking: Boolean, onSend: (String) -> Unit, onStop: () 
             } else {
                 IconButton(
                     enabled = text.isNotBlank(),
-                    onClick = {
-                        onSend(text)
-                        text = ""
-                    }
+                    onClick = submit
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Send,
