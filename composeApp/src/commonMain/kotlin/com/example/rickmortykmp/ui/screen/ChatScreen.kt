@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -194,14 +195,14 @@ private fun MessageBubble(message: ChatMessage, onRetry: (() -> Unit)?) {
             modifier = Modifier.widthIn(max = BubbleMaxWidth)
         ) {
             Column(modifier = Modifier.padding(MaterialTheme.spacing.large)) {
-                Text(
-                    text = when (message) {
-                        is ChatMessage.User -> message.text
-                        is ChatMessage.Assistant -> message.text
-                        is ChatMessage.Error -> stringResource(message.error.label())
-                    },
-                    style = MaterialTheme.typography.bodyLarge
-                )
+                when (message) {
+                    is ChatMessage.User -> SelectableText(message.text)
+                    is ChatMessage.Assistant -> SelectableText(message.text)
+                    is ChatMessage.Error -> Text(
+                        text = stringResource(message.error.label()),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
                 if (onRetry != null) {
                     TextButton(onClick = onRetry, modifier = Modifier.align(Alignment.End)) {
                         Text(stringResource(Res.string.button_try_again))
@@ -209,6 +210,13 @@ private fun MessageBubble(message: ChatMessage, onRetry: (() -> Unit)?) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SelectableText(text: String) {
+    SelectionContainer {
+        Text(text = text, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
