@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -86,6 +88,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 private val BubbleMaxWidth = 320.dp
+private val AssistantIconSize = 20.dp
+private val UserBubbleShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomEnd = 4.dp, bottomStart = 20.dp)
 
 @Composable
 fun ChatScreen(
@@ -162,12 +166,12 @@ private fun MessageList(uiState: ChatUiState, onRetry: () -> Unit) {
         state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(MaterialTheme.spacing.extraLarge),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraLarge)
     ) {
         itemsIndexed(uiState.messages) { index, message ->
             val canRetry = message is ChatMessage.Error && message.error.isRetryable &&
                 index == uiState.messages.lastIndex && !uiState.isThinking
-            MessageBubble(message, onRetry = onRetry.takeIf { canRetry })
+            MessageItem(message, onRetry = onRetry.takeIf { canRetry })
         }
         if (uiState.isThinking) {
             item { ThinkingRow(tool = uiState.currentTool) }
@@ -176,37 +180,68 @@ private fun MessageList(uiState: ChatUiState, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun MessageBubble(message: ChatMessage, onRetry: (() -> Unit)?) {
-    val isUser = message is ChatMessage.User
-    val (container, content) = when (message) {
-        is ChatMessage.User -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-        is ChatMessage.Assistant -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
-        is ChatMessage.Error -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+private fun MessageItem(message: ChatMessage, onRetry: (() -> Unit)?) {
+    when (message) {
+        is ChatMessage.User -> UserBubble(message.text)
+        is ChatMessage.Assistant -> AssistantMessage(message.text)
+        is ChatMessage.Error -> ErrorBubble(message.error, onRetry)
     }
+}
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
-    ) {
+@Composable
+private fun UserBubble(text: String) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
         Surface(
-            color = container,
-            contentColor = content,
-            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            shape = UserBubbleShape,
             modifier = Modifier.widthIn(max = BubbleMaxWidth)
         ) {
-            Column(modifier = Modifier.padding(MaterialTheme.spacing.large)) {
-                when (message) {
-                    is ChatMessage.User -> SelectableText(message.text)
-                    is ChatMessage.Assistant -> SelectableText(message.text)
-                    is ChatMessage.Error -> Text(
-                        text = stringResource(message.error.label()),
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                }
-                if (onRetry != null) {
-                    TextButton(onClick = onRetry, modifier = Modifier.align(Alignment.End)) {
-                        Text(stringResource(Res.string.button_try_again))
-                    }
+            Box(
+                modifier = Modifier.padding(
+                    horizontal = MaterialTheme.spacing.extraLarge,
+                    vertical = MaterialTheme.spacing.large
+                )
+            ) {
+                SelectableText(text)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AssistantMessage(text: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)
+    ) {
+        Icon(
+            imageVector = Icons.Filled.AutoAwesome,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .padding(top = MaterialTheme.spacing.tiny)
+                .size(AssistantIconSize)
+        )
+        Box(modifier = Modifier.weight(1f)) {
+            SelectableText(text)
+        }
+    }
+}
+
+@Composable
+private fun ErrorBubble(error: AssistantError, onRetry: (() -> Unit)?) {
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.widthIn(max = BubbleMaxWidth)
+    ) {
+        Column(modifier = Modifier.padding(MaterialTheme.spacing.large)) {
+            Text(text = stringResource(error.label()), style = MaterialTheme.typography.bodyLarge)
+            if (onRetry != null) {
+                TextButton(onClick = onRetry, modifier = Modifier.align(Alignment.End)) {
+                    Text(stringResource(Res.string.button_try_again))
                 }
             }
         }
