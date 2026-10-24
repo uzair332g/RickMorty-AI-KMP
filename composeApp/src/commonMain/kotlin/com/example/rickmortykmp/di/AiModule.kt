@@ -13,8 +13,7 @@ import com.example.rickmortykmp.ai.MultiverseTools
 import com.example.rickmortykmp.ai.multiverseToolRegistry
 import org.koin.dsl.module
 
-// Koog 1.4.0 predates Gemini 3.8 Flash, so reuse the 3.7 Flash definition with the new ID.
-private val GEMINI_MODEL = GoogleModels.Gemini3_7Flash.copy(id = "gemini-3.8-flash")
+private val GEMINI_MODEL = GoogleModels.Gemini3_1FlashLite
 
 val aiModule = module {
     single { MultiverseTools(get(), get(), get(), get(), get()) }

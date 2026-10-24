@@ -24,11 +24,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -37,13 +39,14 @@ import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -61,6 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -76,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import com.example.rickmortykmp.ai.AssistantError
 import com.example.rickmortykmp.generated.resources.Res
 import com.example.rickmortykmp.generated.resources.button_try_again
+import com.example.rickmortykmp.generated.resources.chat_empty_subtitle
 import com.example.rickmortykmp.generated.resources.chat_empty_title
 import com.example.rickmortykmp.generated.resources.chat_error_invalid_key
 import com.example.rickmortykmp.generated.resources.chat_error_missing_key
@@ -110,6 +115,8 @@ private val BubbleMaxWidth = 320.dp
 private val AssistantIconSize = 20.dp
 private val InputShape = RoundedCornerShape(28.dp)
 private val DotSize = 8.dp
+private val EmptyChatMaxWidth = 480.dp
+private val EmptyChatIconSize = 48.dp
 private val ToolIconSize = 16.dp
 private const val DotAnimationMillis = 600
 private val UserBubbleShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomEnd = 4.dp, bottomStart = 20.dp)
@@ -168,7 +175,7 @@ private fun ChatScreenContent(
                 .padding(padding)
         ) {
             if (uiState.messages.isEmpty()) {
-                Suggestions(onSend = onSend, modifier = Modifier.align(Alignment.Center))
+                EmptyChat(onSend = onSend, modifier = Modifier.align(Alignment.Center))
             } else {
                 MessageList(uiState = uiState, onRetry = onRetry)
             }
@@ -377,24 +384,61 @@ private fun toolIcon(tool: String): ImageVector = when (tool) {
 }
 
 @Composable
-private fun Suggestions(onSend: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun EmptyChat(onSend: (String) -> Unit, modifier: Modifier = Modifier) {
     val suggestions = listOf(
-        stringResource(Res.string.chat_suggestion_dead_ricks),
-        stringResource(Res.string.chat_suggestion_pilot),
-        stringResource(Res.string.chat_suggestion_earth)
+        Icons.Filled.Person to stringResource(Res.string.chat_suggestion_dead_ricks),
+        Icons.Filled.Movie to stringResource(Res.string.chat_suggestion_pilot),
+        Icons.Filled.Public to stringResource(Res.string.chat_suggestion_earth)
     )
+    val greetingBrush = Brush.linearGradient(
+        listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
+    )
+
     Column(
-        modifier = modifier.padding(MaterialTheme.spacing.section),
+        modifier = modifier
+            .widthIn(max = EmptyChatMaxWidth)
+            .verticalScroll(rememberScrollState())
+            .padding(MaterialTheme.spacing.section),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)
     ) {
+        Icon(
+            imageVector = Icons.Filled.AutoAwesome,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(EmptyChatIconSize)
+        )
         Text(
             text = stringResource(Res.string.chat_empty_title),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.headlineSmall.copy(brush = greetingBrush),
             textAlign = TextAlign.Center
         )
-        suggestions.forEach { suggestion ->
-            SuggestionChip(onClick = { onSend(suggestion) }, label = { Text(suggestion) })
+        Text(
+            text = stringResource(Res.string.chat_empty_subtitle),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        suggestions.forEach { (icon, suggestion) ->
+            SuggestionCard(icon = icon, text = suggestion, onClick = { onSend(suggestion) })
+        }
+    }
+}
+
+@Composable
+private fun SuggestionCard(icon: ImageVector, text: String, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(MaterialTheme.spacing.extraLarge),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)
+        ) {
+            Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+            Text(text = text, style = MaterialTheme.typography.bodyLarge)
         }
     }
 }
@@ -474,6 +518,20 @@ private fun ChatScreenPreview() {
                 isThinking = true,
                 currentTool = "search_characters"
             ),
+            onSend = {},
+            onStop = {},
+            onRetry = {},
+            onNavigateBack = {}
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun ChatScreenEmptyPreview() {
+    RickAndMortyTheme {
+        ChatScreenContent(
+            uiState = ChatUiState(),
             onSend = {},
             onStop = {},
             onRetry = {},
