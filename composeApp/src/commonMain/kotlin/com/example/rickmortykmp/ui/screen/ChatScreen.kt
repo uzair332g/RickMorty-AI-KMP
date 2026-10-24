@@ -1,5 +1,13 @@
 package com.example.rickmortykmp.ui.screen
 
+import androidx.compose.animation.core.InfiniteTransition
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.StartOffset
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,36 +15,40 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -48,7 +60,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
@@ -62,13 +76,13 @@ import androidx.compose.ui.unit.dp
 import com.example.rickmortykmp.ai.AssistantError
 import com.example.rickmortykmp.generated.resources.Res
 import com.example.rickmortykmp.generated.resources.button_try_again
+import com.example.rickmortykmp.generated.resources.chat_empty_title
 import com.example.rickmortykmp.generated.resources.chat_error_invalid_key
 import com.example.rickmortykmp.generated.resources.chat_error_missing_key
 import com.example.rickmortykmp.generated.resources.chat_error_network
 import com.example.rickmortykmp.generated.resources.chat_error_quota
 import com.example.rickmortykmp.generated.resources.chat_error_service
 import com.example.rickmortykmp.generated.resources.chat_error_too_many_steps
-import com.example.rickmortykmp.generated.resources.chat_empty_title
 import com.example.rickmortykmp.generated.resources.chat_input_hint
 import com.example.rickmortykmp.generated.resources.chat_send
 import com.example.rickmortykmp.generated.resources.chat_stop
@@ -81,6 +95,7 @@ import com.example.rickmortykmp.generated.resources.chat_tool_character_lookup
 import com.example.rickmortykmp.generated.resources.chat_tool_characters
 import com.example.rickmortykmp.generated.resources.chat_tool_episodes
 import com.example.rickmortykmp.generated.resources.chat_tool_locations
+import com.example.rickmortykmp.generated.resources.chat_tool_season
 import com.example.rickmortykmp.generated.resources.content_description_back
 import com.example.rickmortykmp.presentation.model.ChatMessage
 import com.example.rickmortykmp.presentation.model.ChatUiState
@@ -94,6 +109,9 @@ import org.koin.compose.viewmodel.koinViewModel
 private val BubbleMaxWidth = 320.dp
 private val AssistantIconSize = 20.dp
 private val InputShape = RoundedCornerShape(28.dp)
+private val DotSize = 8.dp
+private val ToolIconSize = 16.dp
+private const val DotAnimationMillis = 600
 private val UserBubbleShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomEnd = 4.dp, bottomStart = 20.dp)
 
 @Composable
@@ -262,20 +280,75 @@ private fun SelectableText(text: String) {
 
 @Composable
 private fun ThinkingRow(tool: String?) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
-    ) {
-        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-        Text(
-            text = stringResource(toolLabel(tool)),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+    val transition = rememberInfiniteTransition()
+    val iconAlpha by transition.animateFloat(
+        initialValue = 0.4f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(DotAnimationMillis * 2), RepeatMode.Reverse)
+    )
+
+    Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)) {
+        Icon(
+            imageVector = Icons.Filled.AutoAwesome,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .padding(top = MaterialTheme.spacing.tiny)
+                .size(AssistantIconSize)
+                .alpha(iconAlpha)
         )
+        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
+            TypingDots(transition)
+            if (tool != null) ToolChip(tool)
+        }
     }
 }
 
-// Retrying only helps for temporary problems; a bad key or a used-up quota would fail again.
+@Composable
+private fun TypingDots(transition: InfiniteTransition) {
+    Row(
+        modifier = Modifier.height(AssistantIconSize),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)
+    ) {
+        repeat(3) { index ->
+            val alpha by transition.animateFloat(
+                initialValue = 0.2f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(DotAnimationMillis),
+                    repeatMode = RepeatMode.Reverse,
+                    initialStartOffset = StartOffset(index * DotAnimationMillis / 3)
+                )
+            )
+            Box(
+                modifier = Modifier
+                    .size(DotSize)
+                    .alpha(alpha)
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant, CircleShape)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ToolChip(tool: String) {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        shape = CircleShape
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = MaterialTheme.spacing.large, vertical = MaterialTheme.spacing.small),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
+        ) {
+            Icon(imageVector = toolIcon(tool), contentDescription = null, modifier = Modifier.size(ToolIconSize))
+            Text(text = stringResource(toolLabel(tool)), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
 private val AssistantError.isRetryable: Boolean
     get() = this == AssistantError.Network || this == AssistantError.ServiceUnavailable
 
@@ -291,9 +364,16 @@ private fun AssistantError.label(): StringResource = when (this) {
 private fun toolLabel(tool: String?): StringResource = when (tool) {
     "search_characters" -> Res.string.chat_tool_characters
     "get_character", "get_characters_by_ids" -> Res.string.chat_tool_character_lookup
+    "get_characters_in_season" -> Res.string.chat_tool_season
     "search_locations" -> Res.string.chat_tool_locations
     "search_episodes" -> Res.string.chat_tool_episodes
     else -> Res.string.chat_thinking
+}
+
+private fun toolIcon(tool: String): ImageVector = when (tool) {
+    "search_locations" -> Icons.Filled.Public
+    "search_episodes", "get_characters_in_season" -> Icons.Filled.Movie
+    else -> Icons.Filled.Person
 }
 
 @Composable
