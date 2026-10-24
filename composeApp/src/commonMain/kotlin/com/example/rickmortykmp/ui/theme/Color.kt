@@ -70,3 +70,6 @@ val AliveGreen = Color(0xFF4CAF50)
 val DeadRed = Color(0xFFF44336)
 val UnknownGray = Color(0xFF9E9E9E)
 
+// The show's portal green, used as a bright accent in both light and dark themes.
+val PortalGreen = Color(0xFF97CE4C)
+val OnPortalGreen = Color(0xFF1A3300)

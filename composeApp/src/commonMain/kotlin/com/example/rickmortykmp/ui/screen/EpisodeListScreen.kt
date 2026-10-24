@@ -24,8 +24,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -56,6 +56,8 @@ import com.example.rickmortykmp.presentation.viewmodel.groupBySeason
 import com.example.rickmortykmp.ui.component.EmptyStateView
 import com.example.rickmortykmp.ui.component.ErrorStateView
 import com.example.rickmortykmp.ui.component.LoadingStateView
+import com.example.rickmortykmp.ui.theme.OnPortalGreen
+import com.example.rickmortykmp.ui.theme.PortalGreen
 import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
 import com.example.rickmortykmp.ui.theme.spacing
 import org.jetbrains.compose.resources.pluralStringResource
@@ -79,6 +81,7 @@ private object EpisodeListDefaults {
     val avatarSize = 18.dp
     val overflowBadgeHorizontalPadding = 5.dp
     val overflowBadgeVerticalPadding = 1.dp
+    val fabClearance = 88.dp
 }
 
 @Composable
@@ -110,19 +113,19 @@ private fun EpisodeListScreenContent(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(Res.string.app_title)) },
-                actions = {
-                    IconButton(onClick = onAskClick) {
-                        Icon(
-                            imageVector = Icons.Filled.AutoAwesome,
-                            contentDescription = stringResource(Res.string.chat_title)
-                        )
-                    }
-                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
+            )
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = onAskClick,
+                containerColor = PortalGreen,
+                contentColor = OnPortalGreen,
+                icon = { Icon(imageVector = Icons.Filled.AutoAwesome, contentDescription = null) },
+                text = { Text(stringResource(Res.string.chat_title)) }
             )
         },
         modifier = modifier
@@ -172,8 +175,10 @@ private fun EpisodeList(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.section),
         contentPadding = PaddingValues(
-            horizontal = MaterialTheme.spacing.extraLarge,
-            vertical = MaterialTheme.spacing.extraLarge
+            start = MaterialTheme.spacing.extraLarge,
+            top = MaterialTheme.spacing.extraLarge,
+            end = MaterialTheme.spacing.extraLarge,
+            bottom = EpisodeListDefaults.fabClearance
         )
     ) {
         items(episodesBySeason.entries.toList()) { (season, seasonEpisodes) ->

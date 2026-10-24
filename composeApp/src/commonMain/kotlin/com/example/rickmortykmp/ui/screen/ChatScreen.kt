@@ -45,6 +45,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -105,6 +106,8 @@ import com.example.rickmortykmp.generated.resources.content_description_back
 import com.example.rickmortykmp.presentation.model.ChatMessage
 import com.example.rickmortykmp.presentation.model.ChatUiState
 import com.example.rickmortykmp.presentation.viewmodel.ChatViewModel
+import com.example.rickmortykmp.ui.theme.OnPortalGreen
+import com.example.rickmortykmp.ui.theme.PortalGreen
 import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
 import com.example.rickmortykmp.ui.theme.spacing
 import org.jetbrains.compose.resources.StringResource
@@ -248,7 +251,7 @@ private fun AssistantMessage(text: String) {
         Icon(
             imageVector = Icons.Filled.AutoAwesome,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = PortalGreen,
             modifier = Modifier
                 .padding(top = MaterialTheme.spacing.tiny)
                 .size(AssistantIconSize)
@@ -298,7 +301,7 @@ private fun ThinkingRow(tool: String?) {
         Icon(
             imageVector = Icons.Filled.AutoAwesome,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = PortalGreen,
             modifier = Modifier
                 .padding(top = MaterialTheme.spacing.tiny)
                 .size(AssistantIconSize)
@@ -391,7 +394,7 @@ private fun EmptyChat(onSend: (String) -> Unit, modifier: Modifier = Modifier) {
         Icons.Filled.Public to stringResource(Res.string.chat_suggestion_earth)
     )
     val greetingBrush = Brush.linearGradient(
-        listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
+        listOf(MaterialTheme.colorScheme.primary, PortalGreen)
     )
 
     Column(
@@ -405,7 +408,7 @@ private fun EmptyChat(onSend: (String) -> Unit, modifier: Modifier = Modifier) {
         Icon(
             imageVector = Icons.Filled.AutoAwesome,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = PortalGreen,
             modifier = Modifier.size(EmptyChatIconSize)
         )
         Text(
@@ -437,7 +440,7 @@ private fun SuggestionCard(icon: ImageVector, text: String, onClick: () -> Unit)
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)
         ) {
-            Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+            Icon(imageVector = icon, contentDescription = null, tint = PortalGreen)
             Text(text = text, style = MaterialTheme.typography.bodyLarge)
         }
     }
@@ -452,6 +455,11 @@ private fun ChatInput(isThinking: Boolean, onSend: (String) -> Unit, onStop: () 
             text = ""
         }
     }
+
+    val aiButtonColors = IconButtonDefaults.filledIconButtonColors(
+        containerColor = PortalGreen,
+        contentColor = OnPortalGreen
+    )
 
     TextField(
         value = text,
@@ -469,7 +477,11 @@ private fun ChatInput(isThinking: Boolean, onSend: (String) -> Unit, onStop: () 
         keyboardActions = KeyboardActions(onSend = { submit() }),
         trailingIcon = {
             if (isThinking) {
-                FilledIconButton(onClick = onStop, modifier = Modifier.padding(end = MaterialTheme.spacing.small)) {
+                FilledIconButton(
+                    onClick = onStop,
+                    colors = aiButtonColors,
+                    modifier = Modifier.padding(end = MaterialTheme.spacing.small)
+                ) {
                     Icon(
                         imageVector = Icons.Filled.Stop,
                         contentDescription = stringResource(Res.string.chat_stop)
@@ -479,6 +491,7 @@ private fun ChatInput(isThinking: Boolean, onSend: (String) -> Unit, onStop: () 
                 FilledIconButton(
                     enabled = text.isNotBlank(),
                     onClick = submit,
+                    colors = aiButtonColors,
                     modifier = Modifier.padding(end = MaterialTheme.spacing.small)
                 ) {
                     Icon(
