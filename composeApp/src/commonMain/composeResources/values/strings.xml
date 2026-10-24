@@ -29,7 +29,7 @@
     <string name="label_last_known_location">Last known location</string>
     <string name="label_appears_in">Appears in</string>
     <string name="chat_title">Ask the Multiverse</string>
-    <string name="chat_input_hint">Ask about characters, episodes, places…</string>
+    <string name="chat_input_hint">Ask about Rick and Morty…</string>
     <string name="chat_send">Send</string>
     <string name="chat_stop">Stop</string>
     <string name="chat_empty_title">Ask anything about Rick and Morty</string>

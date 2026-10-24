@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.KeyboardOptions
@@ -27,12 +28,14 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -45,6 +48,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
@@ -89,6 +93,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 private val BubbleMaxWidth = 320.dp
 private val AssistantIconSize = 20.dp
+private val InputShape = RoundedCornerShape(28.dp)
 private val UserBubbleShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomEnd = 4.dp, bottomStart = 20.dp)
 
 @Composable
@@ -324,44 +329,33 @@ private fun ChatInput(isThinking: Boolean, onSend: (String) -> Unit, onStop: () 
         }
     }
 
-    Surface(tonalElevation = 3.dp) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .imePadding()
-                .padding(MaterialTheme.spacing.medium),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                placeholder = { Text(stringResource(Res.string.chat_input_hint)) },
-                maxLines = 4,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { submit() }),
-                modifier = Modifier
-                    .weight(1f)
-                    // Hardware keyboards: Enter sends, Shift+Enter adds a new line.
-                    .onPreviewKeyEvent { event ->
-                        if (event.key == Key.Enter && !event.isShiftPressed && event.type == KeyEventType.KeyDown) {
-                            submit()
-                            true
-                        } else {
-                            false
-                        }
-                    }
-            )
+    TextField(
+        value = text,
+        onValueChange = { text = it },
+        placeholder = { Text(stringResource(Res.string.chat_input_hint)) },
+        maxLines = 4,
+        shape = InputShape,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent
+        ),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+        keyboardActions = KeyboardActions(onSend = { submit() }),
+        trailingIcon = {
             if (isThinking) {
-                IconButton(onClick = onStop) {
+                FilledIconButton(onClick = onStop, modifier = Modifier.padding(end = MaterialTheme.spacing.small)) {
                     Icon(
                         imageVector = Icons.Filled.Stop,
                         contentDescription = stringResource(Res.string.chat_stop)
                     )
                 }
             } else {
-                IconButton(
+                FilledIconButton(
                     enabled = text.isNotBlank(),
-                    onClick = submit
+                    onClick = submit,
+                    modifier = Modifier.padding(end = MaterialTheme.spacing.small)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Send,
@@ -369,8 +363,21 @@ private fun ChatInput(isThinking: Boolean, onSend: (String) -> Unit, onStop: () 
                     )
                 }
             }
-        }
-    }
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .imePadding()
+            .padding(horizontal = MaterialTheme.spacing.extraLarge, vertical = MaterialTheme.spacing.medium)
+            .onPreviewKeyEvent { event ->
+                if (event.key == Key.Enter && !event.isShiftPressed && event.type == KeyEventType.KeyDown) {
+                    submit()
+                    true
+                } else {
+                    false
+                }
+            }
+    )
 }
 
 @Preview

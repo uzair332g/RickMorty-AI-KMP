@@ -7,7 +7,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class AssistantErrorMappingTest {
-    
     private fun httpError(status: Int, body: String = "") =
         LLMClientException("GoogleLLMClient", cause = KoogHttpClientException("GoogleLLMClient", status, body))
 
