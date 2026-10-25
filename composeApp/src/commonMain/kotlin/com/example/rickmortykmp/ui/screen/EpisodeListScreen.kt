@@ -30,7 +30,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -38,6 +39,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -109,14 +112,19 @@ private fun EpisodeListScreenContent(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val titleBrush = Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, PortalGreen))
+
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(Res.string.app_title)) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+            LargeTopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(Res.string.app_title),
+                        style = LocalTextStyle.current.copy(brush = titleBrush, fontWeight = FontWeight.Bold)
+                    )
+                },
+                scrollBehavior = scrollBehavior
             )
         },
         floatingActionButton = {
@@ -128,7 +136,7 @@ private fun EpisodeListScreenContent(
                 text = { Text(stringResource(Res.string.chat_title)) }
             )
         },
-        modifier = modifier
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
     ) { padding ->
         val isRefreshing = (uiState as? UIState.Loading)?.isRefreshing == true
 
