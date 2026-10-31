@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -34,10 +36,15 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -78,6 +85,7 @@ import com.example.rickmortykmp.generated.resources.label_episodes_seasons
 import com.example.rickmortykmp.generated.resources.label_remaining_count
 import com.example.rickmortykmp.generated.resources.season_title
 import com.example.rickmortykmp.generated.resources.seasons_count
+import kotlinx.coroutines.launch
 
 private object EpisodeListDefaults {
     val cardWidth = 188.dp
@@ -202,9 +210,60 @@ private fun EpisodeList(
     onEpisodeClick: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val listState = rememberLazyListState()
+    val seasons = episodesBySeason.keys.toList()
+    // Season rows are the first items, so the first visible index is the current season.
+    // At the very bottom the last season may never reach the top, so it is picked explicitly.
+    val currentSeason by remember(seasons) {
+        derivedStateOf {
+            val atBottom = !listState.canScrollForward && listState.canScrollBackward
+            if (atBottom) seasons.last()
+            else seasons.getOrElse(listState.firstVisibleItemIndex) { seasons.last() }
+        }
+    }
+    val scope = rememberCoroutineScope()
 
+    Column(modifier = modifier.fillMaxSize()) {
+        SeasonChips(
+            seasons = seasons,
+            currentSeason = currentSeason,
+            onSeasonClick = { season -> scope.launch { listState.animateScrollToItem(seasons.indexOf(season)) } }
+        )
+        SeasonList(episodesBySeason = episodesBySeason, listState = listState, onEpisodeClick = onEpisodeClick)
+    }
+}
+
+@Composable
+private fun SeasonChips(seasons: List<Int>, currentSeason: Int, onSeasonClick: (Int) -> Unit) {
+    val chipsState = rememberLazyListState()
+    LaunchedEffect(currentSeason) {
+        chipsState.animateScrollToItem(seasons.indexOf(currentSeason))
+    }
+
+    LazyRow(
+        state = chipsState,
+        contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.extraLarge),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
+    ) {
+        items(seasons) { season ->
+            FilterChip(
+                selected = season == currentSeason,
+                onClick = { onSeasonClick(season) },
+                label = { Text(stringResource(Res.string.season_title, season)) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun SeasonList(
+    episodesBySeason: Map<Int, List<Episode>>,
+    listState: LazyListState,
+    onEpisodeClick: (Int) -> Unit
+) {
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.section),
         contentPadding = PaddingValues(
             start = MaterialTheme.spacing.extraLarge,
