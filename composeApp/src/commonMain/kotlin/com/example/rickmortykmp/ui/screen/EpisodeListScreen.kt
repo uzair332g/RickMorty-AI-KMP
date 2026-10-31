@@ -30,7 +30,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -73,8 +74,10 @@ import com.example.rickmortykmp.generated.resources.episode_details_click_label
 import com.example.rickmortykmp.generated.resources.episodes_count
 import com.example.rickmortykmp.generated.resources.error_unable_load_episodes
 import com.example.rickmortykmp.generated.resources.footer_end_of_seasons
+import com.example.rickmortykmp.generated.resources.label_episodes_seasons
 import com.example.rickmortykmp.generated.resources.label_remaining_count
 import com.example.rickmortykmp.generated.resources.season_title
+import com.example.rickmortykmp.generated.resources.seasons_count
 
 private object EpisodeListDefaults {
     val cardWidth = 188.dp
@@ -103,7 +106,7 @@ fun EpisodeListScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun EpisodeListScreenContent(
     uiState: UIState<EpisodeListData>,
@@ -115,14 +118,21 @@ private fun EpisodeListScreenContent(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val titleBrush = Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, PortalGreen))
 
+    val episodesBySeason = (uiState as? UIState.Success)?.data?.episodesBySeason?.takeIf { it.isNotEmpty() }
+
     Scaffold(
         topBar = {
-            LargeTopAppBar(
+            LargeFlexibleTopAppBar(
                 title = {
                     Text(
                         text = stringResource(Res.string.app_title),
                         style = LocalTextStyle.current.copy(brush = titleBrush, fontWeight = FontWeight.Bold)
                     )
+                },
+                subtitle = if (episodesBySeason != null) {
+                    { EpisodeCountsSubtitle(episodesBySeason) }
+                } else {
+                    null
                 },
                 scrollBehavior = scrollBehavior
             )
@@ -170,6 +180,20 @@ private fun EpisodeListScreenContent(
             }
         }
     }
+}
+
+@Composable
+private fun EpisodeCountsSubtitle(episodesBySeason: Map<Int, List<Episode>>) {
+    val episodeCount = episodesBySeason.values.sumOf { it.size }
+    val seasonCount = episodesBySeason.size
+    Text(
+        text = stringResource(
+            Res.string.label_episodes_seasons,
+            pluralStringResource(Res.plurals.episodes_count, episodeCount, episodeCount),
+            pluralStringResource(Res.plurals.seasons_count, seasonCount, seasonCount)
+        ),
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @Composable
