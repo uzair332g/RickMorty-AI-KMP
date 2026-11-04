@@ -1,13 +1,13 @@
 package com.example.rickmortykmp.ui.screen
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,25 +30,16 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LargeFlexibleTopAppBar
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -56,7 +47,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import org.koin.compose.viewmodel.koinViewModel
 import com.example.rickmortykmp.domain.model.Episode
@@ -85,16 +75,13 @@ import com.example.rickmortykmp.generated.resources.label_episodes_seasons
 import com.example.rickmortykmp.generated.resources.label_remaining_count
 import com.example.rickmortykmp.generated.resources.season_title
 import com.example.rickmortykmp.generated.resources.seasons_count
-import kotlinx.coroutines.launch
 
 private object EpisodeListDefaults {
     val cardWidth = 188.dp
-    val cardHeight = 144.dp
-    val cardBorderWidth = 1.dp
-    val cardElevation = 4.dp
-    val avatarSize = 18.dp
-    val overflowBadgeHorizontalPadding = 5.dp
-    val overflowBadgeVerticalPadding = 1.dp
+    val cardHeight = 160.dp
+    val avatarSize = 40.dp
+    val avatarOverlap = 12.dp
+    val avatarRing = 2.dp
     val fabClearance = 88.dp
 }
 
@@ -114,7 +101,7 @@ fun EpisodeListScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EpisodeListScreenContent(
     uiState: UIState<EpisodeListData>,
@@ -123,38 +110,27 @@ private fun EpisodeListScreenContent(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val titleBrush = Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, PortalGreen))
-
-    val episodesBySeason = (uiState as? UIState.Success)?.data?.episodesBySeason?.takeIf { it.isNotEmpty() }
+    val listState = rememberLazyListState()
+    val fabExpanded by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
 
     Scaffold(
-        topBar = {
-            LargeFlexibleTopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(Res.string.app_title),
-                        style = LocalTextStyle.current.copy(brush = titleBrush, fontWeight = FontWeight.Bold)
-                    )
-                },
-                subtitle = if (episodesBySeason != null) {
-                    { EpisodeCountsSubtitle(episodesBySeason) }
-                } else {
-                    null
-                },
-                scrollBehavior = scrollBehavior
-            )
-        },
         floatingActionButton = {
+            val askLabel = stringResource(Res.string.chat_title)
             ExtendedFloatingActionButton(
                 onClick = onAskClick,
+                expanded = fabExpanded,
                 containerColor = PortalGreen,
                 contentColor = OnPortalGreen,
-                icon = { Icon(imageVector = Icons.Filled.AutoAwesome, contentDescription = null) },
-                text = { Text(stringResource(Res.string.chat_title)) }
+                icon = {
+                    Icon(
+                        imageVector = Icons.Filled.AutoAwesome,
+                        contentDescription = if (fabExpanded) null else askLabel
+                    )
+                },
+                text = { Text(askLabel) }
             )
         },
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+        modifier = modifier
     ) { padding ->
         val isRefreshing = (uiState as? UIState.Loading)?.isRefreshing == true
 
@@ -165,114 +141,78 @@ private fun EpisodeListScreenContent(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            when (uiState) {
-                is UIState.Initial,
-                is UIState.Loading -> LoadingStateView()
+            val episodesBySeason = (uiState as? UIState.Success)?.data?.episodesBySeason
+            if (!episodesBySeason.isNullOrEmpty()) {
+                EpisodeList(episodesBySeason = episodesBySeason, listState = listState, onEpisodeClick = onEpisodeClick)
+            } else {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    ListHeader(episodesBySeason = null)
+                    Box(modifier = Modifier.weight(1f)) {
+                        when (uiState) {
+                            is UIState.Initial,
+                            is UIState.Loading -> LoadingStateView()
 
-                is UIState.Success -> {
-                    if (uiState.data.episodesBySeason.isEmpty()) {
-                        EmptyStateView(message = stringResource(Res.string.empty_no_episodes_found))
-                    } else {
-                        EpisodeList(
-                            episodesBySeason = uiState.data.episodesBySeason,
-                            onEpisodeClick = onEpisodeClick
-                        )
+                            is UIState.Success -> EmptyStateView(message = stringResource(Res.string.empty_no_episodes_found))
+
+                            is UIState.Error -> ErrorStateView(
+                                title = stringResource(Res.string.error_unable_load_episodes),
+                                message = uiState.message,
+                                onRetry = onRetry
+                            )
+                        }
                     }
                 }
-
-                is UIState.Error -> ErrorStateView(
-                    title = stringResource(Res.string.error_unable_load_episodes),
-                    message = uiState.message,
-                    onRetry = onRetry
-                )
             }
         }
     }
 }
 
 @Composable
-private fun EpisodeCountsSubtitle(episodesBySeason: Map<Int, List<Episode>>) {
-    val episodeCount = episodesBySeason.values.sumOf { it.size }
-    val seasonCount = episodesBySeason.size
-    Text(
-        text = stringResource(
-            Res.string.label_episodes_seasons,
-            pluralStringResource(Res.plurals.episodes_count, episodeCount, episodeCount),
-            pluralStringResource(Res.plurals.seasons_count, seasonCount, seasonCount)
-        ),
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
-}
-
-@Composable
-private fun EpisodeList(
-    episodesBySeason: Map<Int, List<Episode>>,
-    onEpisodeClick: (Int) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val listState = rememberLazyListState()
-    val seasons = episodesBySeason.keys.toList()
-    // Season rows are the first items, so the first visible index is the current season.
-    // At the very bottom the last season may never reach the top, so it is picked explicitly.
-    val currentSeason by remember(seasons) {
-        derivedStateOf {
-            val atBottom = !listState.canScrollForward && listState.canScrollBackward
-            if (atBottom) seasons.last()
-            else seasons.getOrElse(listState.firstVisibleItemIndex) { seasons.last() }
-        }
-    }
-    val scope = rememberCoroutineScope()
-
-    Column(modifier = modifier.fillMaxSize()) {
-        SeasonChips(
-            seasons = seasons,
-            currentSeason = currentSeason,
-            onSeasonClick = { season -> scope.launch { listState.animateScrollToItem(seasons.indexOf(season)) } }
+private fun ListHeader(episodesBySeason: Map<Int, List<Episode>>?) {
+    val titleBrush = Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, PortalGreen))
+    Column(
+        modifier = Modifier.padding(
+            start = MaterialTheme.spacing.extraLarge,
+            end = MaterialTheme.spacing.extraLarge,
+            top = MaterialTheme.spacing.section
         )
-        SeasonList(episodesBySeason = episodesBySeason, listState = listState, onEpisodeClick = onEpisodeClick)
-    }
-}
-
-@Composable
-private fun SeasonChips(seasons: List<Int>, currentSeason: Int, onSeasonClick: (Int) -> Unit) {
-    val chipsState = rememberLazyListState()
-    LaunchedEffect(currentSeason) {
-        chipsState.animateScrollToItem(seasons.indexOf(currentSeason))
-    }
-
-    LazyRow(
-        state = chipsState,
-        contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.extraLarge),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
     ) {
-        items(seasons) { season ->
-            FilterChip(
-                selected = season == currentSeason,
-                onClick = { onSeasonClick(season) },
-                label = { Text(stringResource(Res.string.season_title, season)) }
+        Text(
+            text = stringResource(Res.string.app_title),
+            style = MaterialTheme.typography.headlineLarge.copy(brush = titleBrush, fontWeight = FontWeight.Bold)
+        )
+        if (episodesBySeason != null) {
+            val episodeCount = episodesBySeason.values.sumOf { it.size }
+            val seasonCount = episodesBySeason.size
+            Text(
+                text = stringResource(
+                    Res.string.label_episodes_seasons,
+                    pluralStringResource(Res.plurals.episodes_count, episodeCount, episodeCount),
+                    pluralStringResource(Res.plurals.seasons_count, seasonCount, seasonCount)
+                ),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
 }
 
 @Composable
-private fun SeasonList(
+private fun EpisodeList(
     episodesBySeason: Map<Int, List<Episode>>,
     listState: LazyListState,
-    onEpisodeClick: (Int) -> Unit
+    onEpisodeClick: (Int) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.section),
-        contentPadding = PaddingValues(
-            start = MaterialTheme.spacing.extraLarge,
-            top = MaterialTheme.spacing.extraLarge,
-            end = MaterialTheme.spacing.extraLarge,
-            bottom = EpisodeListDefaults.fabClearance
-        )
+        modifier = modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraLarge),
+        contentPadding = PaddingValues(bottom = EpisodeListDefaults.fabClearance)
     ) {
-        items(episodesBySeason.entries.toList()) { (season, seasonEpisodes) ->
+        item(key = HEADER_KEY) { ListHeader(episodesBySeason) }
+
+        items(episodesBySeason.entries.toList(), key = { it.key }) { (season, seasonEpisodes) ->
             SeasonRow(
                 seasonNumber = season,
                 episodes = seasonEpisodes,
@@ -291,10 +231,10 @@ private fun SeasonList(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-
-        item { Spacer(Modifier.height(MaterialTheme.spacing.extraLarge)) }
     }
 }
+
+private const val HEADER_KEY = "header"
 
 @Composable
 private fun SeasonRow(
@@ -304,41 +244,35 @@ private fun SeasonRow(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
+        // Season name with its episode count beside it.
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = MaterialTheme.spacing.medium),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.padding(
+                horizontal = MaterialTheme.spacing.extraLarge,
+                vertical = MaterialTheme.spacing.medium
+            ),
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
         ) {
             Text(
                 text = stringResource(Res.string.season_title, seasonNumber),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onBackground
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.alignByBaseline()
             )
-            Surface(
-                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.78f),
-                shape = MaterialTheme.shapes.small
-            ) {
-                Text(
-                    text = pluralStringResource(
-                        Res.plurals.episodes_count,
-                        episodes.size,
-                        episodes.size
-                    ),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.padding(
-                        horizontal = MaterialTheme.spacing.large,
-                        vertical = MaterialTheme.spacing.extraSmall
-                    )
-                )
-            }
+            Text(
+                text = pluralStringResource(
+                    Res.plurals.episodes_count,
+                    episodes.size,
+                    episodes.size
+                ),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.alignByBaseline()
+            )
         }
 
-
         LazyRow(
-            contentPadding = PaddingValues(end = MaterialTheme.spacing.extraExtraLarge),
+            contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.extraLarge),
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)
         ) {
             items(episodes) { episode ->
@@ -365,58 +299,38 @@ private fun LandscapeEpisodeCard(
                 onClickLabel = stringResource(Res.string.episode_details_click_label),
                 onClick = onClick
             ),
-        border = BorderStroke(
-            width = EpisodeListDefaults.cardBorderWidth,
-            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = EpisodeListDefaults.cardElevation),
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         )
     ) {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(MaterialTheme.spacing.extraLarge)
+                .padding(MaterialTheme.spacing.extraLarge),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = MaterialTheme.shapes.small
-                ) {
-                    Text(
-                        text = episode.episodeCode,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(
-                            horizontal = MaterialTheme.spacing.large,
-                            vertical = MaterialTheme.spacing.small
-                        )
-                    )
-                }
+            EpisodeCharacterAvatars(characterUrls = episode.characters)
 
-                Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
-                    Text(
-                        text = episode.name,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            lineHeight = 24.sp,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = episode.airDate,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    EpisodeCharacterAvatars(characterUrls = episode.characters)
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.tiny)) {
+                Text(
+                    text = episode.episodeCode,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = episode.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = episode.airDate,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -433,8 +347,8 @@ private fun EpisodeCharacterAvatars(
     if (avatarUrls.isEmpty()) return
 
     Row(
-        modifier = modifier.padding(top = MaterialTheme.spacing.tiny),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(-EpisodeListDefaults.avatarOverlap),
         verticalAlignment = Alignment.CenterVertically
     ) {
         avatarUrls.forEach { avatarUrl ->
@@ -443,6 +357,7 @@ private fun EpisodeCharacterAvatars(
                 contentDescription = null,
                 modifier = Modifier
                     .size(EpisodeListDefaults.avatarSize)
+                    .border(EpisodeListDefaults.avatarRing, MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
                     .clip(CircleShape),
                 contentScale = ContentScale.Crop
             )
@@ -450,18 +365,17 @@ private fun EpisodeCharacterAvatars(
 
         val remaining = (characterUrls.size - maxVisibleAvatars).coerceAtLeast(0)
         if (remaining > 0) {
-            Surface(
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.68f),
-                shape = CircleShape
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(EpisodeListDefaults.avatarSize)
+                    .border(EpisodeListDefaults.avatarRing, MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
             ) {
                 Text(
                     text = stringResource(Res.string.label_remaining_count, remaining),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(
-                        horizontal = EpisodeListDefaults.overflowBadgeHorizontalPadding,
-                        vertical = EpisodeListDefaults.overflowBadgeVerticalPadding
-                    )
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
