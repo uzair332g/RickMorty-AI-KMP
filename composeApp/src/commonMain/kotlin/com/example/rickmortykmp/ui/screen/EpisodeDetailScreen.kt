@@ -20,12 +20,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -37,8 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -54,7 +52,7 @@ import com.example.rickmortykmp.presentation.model.UIState
 import com.example.rickmortykmp.presentation.viewmodel.EpisodeDetailViewModel
 import com.example.rickmortykmp.ui.component.ErrorStateView
 import com.example.rickmortykmp.ui.component.LoadingStateView
-import com.example.rickmortykmp.ui.component.colors
+import com.example.rickmortykmp.ui.component.StatusLabel
 import com.example.rickmortykmp.ui.component.label
 import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
 import com.example.rickmortykmp.ui.theme.spacing
@@ -62,16 +60,11 @@ import org.jetbrains.compose.resources.stringResource
 import com.example.rickmortykmp.generated.resources.Res
 import com.example.rickmortykmp.generated.resources.character_details_click_label
 import com.example.rickmortykmp.generated.resources.content_description_back
-import com.example.rickmortykmp.generated.resources.episode_details_title
 import com.example.rickmortykmp.generated.resources.error_unable_load_episode
 import com.example.rickmortykmp.generated.resources.label_aired
-import com.example.rickmortykmp.generated.resources.label_origin
 import com.example.rickmortykmp.generated.resources.label_species_gender
 import com.example.rickmortykmp.generated.resources.label_status_count
 import com.example.rickmortykmp.generated.resources.section_characters
-import com.example.rickmortykmp.generated.resources.status_alive
-import com.example.rickmortykmp.generated.resources.status_dead
-import com.example.rickmortykmp.generated.resources.status_unknown
 
 private object EpisodeDetailDefaults {
     val characterLoadingHeight = 120.dp
@@ -99,7 +92,7 @@ fun EpisodeDetailScreen(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(Res.string.episode_details_title)) },
+                title = {},
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
@@ -143,11 +136,15 @@ private fun SuccessContent(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(MaterialTheme.spacing.extraLarge),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraLarge)
+            .padding(
+                start = MaterialTheme.spacing.extraLarge,
+                end = MaterialTheme.spacing.extraLarge,
+                bottom = MaterialTheme.spacing.section
+            ),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.section)
     ) {
-        EpisodeHeaderCard(episode = data.episode)
-        CharactersCard(
+        EpisodeHeader(episode = data.episode)
+        CharactersSection(
             characterCount = data.episode.characters.size,
             characters = data.characters,
             isLoading = data.isLoadingCharacters,
@@ -158,49 +155,32 @@ private fun SuccessContent(
 }
 
 @Composable
-private fun EpisodeHeaderCard(episode: Episode, modifier: Modifier = Modifier) {
-    Card(
+private fun EpisodeHeader(episode: Episode, modifier: Modifier = Modifier) {
+    Column(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer
-        )
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(MaterialTheme.spacing.extraExtraLarge),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
-        ) {
-            Surface(
-                color = MaterialTheme.colorScheme.primary,
-                shape = MaterialTheme.shapes.small
-            ) {
-                Text(
-                    text = episode.episodeCode,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.padding(
-                        horizontal = MaterialTheme.spacing.extraLarge,
-                        vertical = MaterialTheme.spacing.medium
-                    )
-                )
-            }
-            Text(
-                text = episode.name,
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-            Text(
-                text = stringResource(Res.string.label_aired, episode.airDate),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-        }
+        Text(
+            text = episode.episodeCode,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = episode.name,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = stringResource(Res.string.label_aired, episode.airDate),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
 @Composable
-private fun CharactersCard(
+private fun CharactersSection(
     characterCount: Int,
     characters: List<Character>?,
     isLoading: Boolean,
@@ -208,127 +188,72 @@ private fun CharactersCard(
     onCharacterClick: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(MaterialTheme.spacing.extraExtraLarge),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(Res.string.section_characters),
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = CircleShape
-                ) {
-                    Text(
-                        text = "$characterCount",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.padding(
-                            horizontal = MaterialTheme.spacing.large,
-                            vertical = MaterialTheme.spacing.extraSmall
-                        )
-                    )
-                }
-            }
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)
+    ) {
 
-            if (!characters.isNullOrEmpty()) {
-                CharacterStatusSummaryRow(characters = characters)
-            }
+        Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
+            Text(
+                text = stringResource(Res.string.section_characters),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.alignByBaseline()
+            )
+            Text(
+                text = "$characterCount",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.alignByBaseline()
+            )
+        }
 
-            HorizontalDivider()
+        if (!characters.isNullOrEmpty()) {
+            CharacterStatusSummary(characters = characters)
+        }
 
-            when {
-                isLoading -> Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(EpisodeDetailDefaults.characterLoadingHeight),
-                    contentAlignment = Alignment.Center
-                ) { CircularProgressIndicator() }
+        when {
+            isLoading -> Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(EpisodeDetailDefaults.characterLoadingHeight),
+                contentAlignment = Alignment.Center
+            ) { CircularProgressIndicator() }
 
-                error != null -> Text(
-                    text = error,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = MaterialTheme.spacing.extraLarge)
-                )
+            error != null -> Text(
+                text = error,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = MaterialTheme.spacing.extraLarge)
+            )
 
-                characters != null -> CharacterGrid(
-                    characters = characters,
-                    onCharacterClick = onCharacterClick
-                )
-            }
+            characters != null -> CharacterGrid(
+                characters = characters,
+                onCharacterClick = onCharacterClick
+            )
         }
     }
 }
 
 @Composable
-private fun CharacterStatusSummaryRow(
-    characters: List<Character>,
-    modifier: Modifier = Modifier
-) {
-    val aliveCount = characters.count { it.status == CharacterStatus.Alive }
-    val deadCount = characters.count { it.status == CharacterStatus.Dead }
-    val unknownCount = characters.count { it.status == CharacterStatus.Unknown }
-
+private fun CharacterStatusSummary(characters: List<Character>, modifier: Modifier = Modifier) {
     Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
-    ) {
-        StatusCountChip(
-            label = stringResource(Res.string.status_alive),
-            count = aliveCount,
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-        )
-        StatusCountChip(
-            label = stringResource(Res.string.status_dead),
-            count = deadCount,
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer
-        )
-        StatusCountChip(
-            label = stringResource(Res.string.status_unknown),
-            count = unknownCount,
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-        )
-    }
-}
-
-@Composable
-private fun StatusCountChip(
-    label: String,
-    count: Int,
-    containerColor: Color,
-    contentColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Surface(
         modifier = modifier,
-        color = containerColor,
-        shape = MaterialTheme.shapes.medium
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraLarge)
     ) {
-        Text(
-            text = stringResource(Res.string.label_status_count, label, count),
-            style = MaterialTheme.typography.labelSmall,
-            color = contentColor,
-            modifier = Modifier.padding(
-                horizontal = MaterialTheme.spacing.medium,
-                vertical = MaterialTheme.spacing.extraSmall
-            )
-        )
+        CharacterStatus.entries.forEach { status ->
+            val count = characters.count { it.status == status }
+            if (count > 0) {
+                StatusLabel(
+                    status = status,
+                    text = stringResource(Res.string.label_status_count, status.label(), count)
+                )
+            }
+        }
     }
 }
 
@@ -375,20 +300,21 @@ private fun CharacterCard(
                 onClickLabel = stringResource(Res.string.character_details_click_label),
                 onClick = onClick
             ),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(MaterialTheme.spacing.large),
+                .padding(MaterialTheme.spacing.extraLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
         ) {
             AsyncImage(
                 model = character.image,
-                contentDescription = character.name,
+                contentDescription = null,
                 modifier = Modifier
                     .size(EpisodeDetailDefaults.characterAvatarSize)
                     .clip(CircleShape),
@@ -396,53 +322,26 @@ private fun CharacterCard(
             )
             Text(
                 text = character.name,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-
             Text(
                 text = stringResource(
                     Res.string.label_species_gender,
                     character.species,
                     character.gender
                 ),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-
-            Text(
-                text = stringResource(Res.string.label_origin, character.origin.displayName),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val (statusContainerColor, statusContentColor) = character.status.colors()
-                Surface(
-                    color = statusContainerColor,
-                    shape = MaterialTheme.shapes.extraSmall
-                ) {
-                    Text(
-                        text = character.status.label(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = statusContentColor,
-                        modifier = Modifier.padding(
-                            horizontal = MaterialTheme.spacing.small,
-                            vertical = MaterialTheme.spacing.tiny
-                        )
-                    )
-                }
-            }
+            StatusLabel(status = character.status)
         }
     }
 }

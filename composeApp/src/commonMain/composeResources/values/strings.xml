@@ -1,6 +1,5 @@
 <resources>
     <string name="app_title">Rick and Morty</string>
-    <string name="episode_details_title">Episode Details</string>
     <string name="content_description_back">Back</string>
     <string name="button_try_again">Try Again</string>
     <string name="error_default_title">Something went wrong</string>
@@ -13,7 +12,6 @@
     <string name="character_details_click_label">View character details</string>
     <string name="section_characters">Characters</string>
     <string name="label_aired">Aired: %1$s</string>
-    <string name="label_origin">Origin: %1$s</string>
     <string name="label_species_gender">%1$s • %2$s</string>
     <string name="label_episodes_seasons">%1$s · %2$s</string>
     <string name="label_remaining_count">+%1$d</string>
