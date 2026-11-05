@@ -20,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -33,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -41,22 +41,19 @@ import com.example.rickmortykmp.domain.model.Character
 import com.example.rickmortykmp.domain.model.CharacterStatus
 import com.example.rickmortykmp.domain.model.Location
 import com.example.rickmortykmp.generated.resources.Res
-import com.example.rickmortykmp.generated.resources.character_details_title
 import com.example.rickmortykmp.generated.resources.content_description_back
 import com.example.rickmortykmp.generated.resources.episodes_count
 import com.example.rickmortykmp.generated.resources.error_unable_load_character
 import com.example.rickmortykmp.generated.resources.label_appears_in
-import com.example.rickmortykmp.generated.resources.label_gender
 import com.example.rickmortykmp.generated.resources.label_last_known_location
 import com.example.rickmortykmp.generated.resources.label_origin_title
-import com.example.rickmortykmp.generated.resources.label_species
+import com.example.rickmortykmp.generated.resources.label_species_gender
 import com.example.rickmortykmp.generated.resources.label_type
 import com.example.rickmortykmp.presentation.model.UIState
 import com.example.rickmortykmp.presentation.viewmodel.CharacterDetailViewModel
 import com.example.rickmortykmp.ui.component.ErrorStateView
 import com.example.rickmortykmp.ui.component.LoadingStateView
-import com.example.rickmortykmp.ui.component.colors
-import com.example.rickmortykmp.ui.component.label
+import com.example.rickmortykmp.ui.component.StatusLabel
 import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
 import com.example.rickmortykmp.ui.theme.spacing
 import org.jetbrains.compose.resources.pluralStringResource
@@ -86,7 +83,7 @@ fun CharacterDetailScreen(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(Res.string.character_details_title)) },
+                title = {},
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
@@ -127,68 +124,55 @@ private fun SuccessContent(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(MaterialTheme.spacing.extraLarge),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraLarge)
+            .padding(
+                start = MaterialTheme.spacing.extraLarge,
+                end = MaterialTheme.spacing.extraLarge,
+                bottom = MaterialTheme.spacing.section
+            ),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.section)
     ) {
-        CharacterHeaderCard(character = character)
+        CharacterHeader(character = character)
         CharacterInfoCard(character = character)
     }
 }
 
 @Composable
-private fun CharacterHeaderCard(character: Character, modifier: Modifier = Modifier) {
-    Card(
+private fun CharacterHeader(character: Character, modifier: Modifier = Modifier) {
+    Column(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer
-        )
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
     ) {
-        Column(
+        AsyncImage(
+            model = character.image,
+            contentDescription = null,
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(MaterialTheme.spacing.extraExtraLarge),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
-        ) {
-            AsyncImage(
-                model = character.image,
-                contentDescription = character.name,
-                modifier = Modifier
-                    .size(CharacterDetailDefaults.avatarSize)
-                    .clip(CircleShape),
-                contentScale = ContentScale.Crop
-            )
-            Text(
-                text = character.name,
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                textAlign = TextAlign.Center
-            )
-            val (statusContainerColor, statusContentColor) = character.status.colors()
-            Surface(
-                color = statusContainerColor,
-                shape = MaterialTheme.shapes.small
-            ) {
-                Text(
-                    text = character.status.label(),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = statusContentColor,
-                    modifier = Modifier.padding(
-                        horizontal = MaterialTheme.spacing.large,
-                        vertical = MaterialTheme.spacing.extraSmall
-                    )
-                )
-            }
-        }
+                .size(CharacterDetailDefaults.avatarSize)
+                .clip(CircleShape),
+            contentScale = ContentScale.Crop
+        )
+        Text(
+            text = character.name,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = MaterialTheme.spacing.medium)
+        )
+        Text(
+            text = stringResource(Res.string.label_species_gender, character.species, character.gender),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        StatusLabel(status = character.status)
     }
 }
 
 @Composable
 private fun CharacterInfoCard(character: Character, modifier: Modifier = Modifier) {
     val rows = buildList {
-        add(stringResource(Res.string.label_species) to character.species)
         if (character.type.isNotBlank()) add(stringResource(Res.string.label_type) to character.type)
-        add(stringResource(Res.string.label_gender) to character.gender)
         add(stringResource(Res.string.label_origin_title) to character.origin.displayName)
         add(stringResource(Res.string.label_last_known_location) to character.location.displayName)
         add(
@@ -199,14 +183,18 @@ private fun CharacterInfoCard(character: Character, modifier: Modifier = Modifie
 
     Card(
         modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         )
     ) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.extraLarge)) {
             rows.forEachIndexed { index, (label, value) ->
                 if (index > 0) {
-                    HorizontalDivider(modifier = Modifier.padding(vertical = MaterialTheme.spacing.medium))
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = MaterialTheme.spacing.large),
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
                 }
                 InfoRow(label = label, value = value)
             }
@@ -229,6 +217,7 @@ private fun InfoRow(label: String, value: String, modifier: Modifier = Modifier)
         Text(
             text = value,
             style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1f)
         )

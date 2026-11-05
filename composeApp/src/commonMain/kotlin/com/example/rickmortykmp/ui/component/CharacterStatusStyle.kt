@@ -25,13 +25,6 @@ import com.example.rickmortykmp.ui.theme.spacing
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun CharacterStatus.colors(): Pair<Color, Color> = when (this) {
-    CharacterStatus.Alive -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-    CharacterStatus.Dead -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-    CharacterStatus.Unknown -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-}
-
-@Composable
 internal fun CharacterStatus.label(): String = when (this) {
     CharacterStatus.Alive -> stringResource(Res.string.status_alive)
     CharacterStatus.Dead -> stringResource(Res.string.status_dead)
