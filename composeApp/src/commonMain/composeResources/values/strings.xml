@@ -44,6 +44,7 @@
     <string name="chat_error_quota">The daily AI limit is used up. Try again later.</string>
     <string name="chat_error_too_many_steps">That question needed too many lookups. Try asking something more specific.</string>
     <string name="chat_error_service">The AI service is having trouble. Try again in a moment.</string>
+    <string name="chat_error_timeout">The AI took too long to answer. Try again.</string>
     <string name="chat_error_network">Couldn’t reach the AI. Check your connection and try again.</string>
 
     <plurals name="episodes_count">

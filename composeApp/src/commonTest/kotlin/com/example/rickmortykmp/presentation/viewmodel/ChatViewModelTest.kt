@@ -3,6 +3,7 @@ package com.example.rickmortykmp.presentation.viewmodel
 import com.example.rickmortykmp.ai.AssistantError
 import com.example.rickmortykmp.ai.AssistantEvent
 import com.example.rickmortykmp.ai.ChatTurn
+import com.example.rickmortykmp.ai.EntityReference
 import com.example.rickmortykmp.fakes.FakeAiAssistant
 import com.example.rickmortykmp.presentation.model.ChatMessage
 import com.example.rickmortykmp.presentation.model.ChatUiState
@@ -33,7 +34,8 @@ class ChatViewModelTest {
 
     @Test
     fun sendShowsThinkingWithToolThenAnswer() = runTest {
-        assistant.events = listOf(AssistantEvent.ToolCalled("search_characters"), AssistantEvent.Answer("Rick is alive."))
+        val rick = EntityReference.Character(1, "Rick Sanchez")
+        assistant.events = listOf(AssistantEvent.ToolCalled("search_characters"), AssistantEvent.Answer("Rick Sanchez is alive.", listOf(rick)))
         assistant.gate = CompletableDeferred()
         val viewModel = ChatViewModel(assistant)
 
@@ -47,7 +49,7 @@ class ChatViewModelTest {
         assistant.gate!!.complete(Unit)
         advanceUntilIdle()
         assertEquals(
-            ChatUiState(listOf(ChatMessage.User("Is Rick alive?"), ChatMessage.Assistant("Rick is alive."))),
+            ChatUiState(listOf(ChatMessage.User("Is Rick alive?"), ChatMessage.Assistant("Rick Sanchez is alive.", listOf(rick)))),
             viewModel.uiState.value
         )
     }

@@ -50,7 +50,7 @@ class ChatViewModel(
                     is AssistantEvent.ToolCalled -> _uiState.update { it.copy(currentTool = event.tool) }
                     is AssistantEvent.Answer -> {
                         history += ChatTurn(text, event.text)
-                        finish(ChatMessage.Assistant(event.text))
+                        finish(ChatMessage.Assistant(event.text, event.references))
                     }
                     is AssistantEvent.Failed -> finish(ChatMessage.Error(event.error, text))
                 }

@@ -65,7 +65,11 @@ fun AppNavigation(
         }
 
         composable<Chat> {
-            ChatScreen(onNavigateBack = { navController.popBackStack() })
+            ChatScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onCharacterClick = { characterId -> navController.navigate(CharacterDetail(characterId)) },
+                onEpisodeClick = { episodeId -> navController.navigate(EpisodeDetail(episodeId)) }
+            )
         }
     }
 }

@@ -11,6 +11,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,6 +41,8 @@ import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -80,6 +84,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.rickmortykmp.ai.AssistantError
+import com.example.rickmortykmp.ai.EntityReference
 import com.example.rickmortykmp.generated.resources.Res
 import com.example.rickmortykmp.generated.resources.button_try_again
 import com.example.rickmortykmp.generated.resources.chat_empty_subtitle
@@ -89,6 +94,7 @@ import com.example.rickmortykmp.generated.resources.chat_error_missing_key
 import com.example.rickmortykmp.generated.resources.chat_error_network
 import com.example.rickmortykmp.generated.resources.chat_error_quota
 import com.example.rickmortykmp.generated.resources.chat_error_service
+import com.example.rickmortykmp.generated.resources.chat_error_timeout
 import com.example.rickmortykmp.generated.resources.chat_error_too_many_steps
 import com.example.rickmortykmp.generated.resources.chat_input_hint
 import com.example.rickmortykmp.generated.resources.chat_send
@@ -128,6 +134,8 @@ private val UserBubbleShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.d
 @Composable
 fun ChatScreen(
     onNavigateBack: () -> Unit,
+    onCharacterClick: (Int) -> Unit,
+    onEpisodeClick: (Int) -> Unit,
     viewModel: ChatViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -137,6 +145,12 @@ fun ChatScreen(
         onSend = viewModel::send,
         onStop = viewModel::stop,
         onRetry = viewModel::retry,
+        onReferenceClick = { reference ->
+            when (reference) {
+                is EntityReference.Character -> onCharacterClick(reference.id)
+                is EntityReference.Episode -> onEpisodeClick(reference.id)
+            }
+        },
         onNavigateBack = onNavigateBack
     )
 }
@@ -148,6 +162,7 @@ private fun ChatScreenContent(
     onSend: (String) -> Unit,
     onStop: () -> Unit,
     onRetry: () -> Unit,
+    onReferenceClick: (EntityReference) -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -180,14 +195,14 @@ private fun ChatScreenContent(
             if (uiState.messages.isEmpty()) {
                 EmptyChat(onSend = onSend, modifier = Modifier.align(Alignment.Center))
             } else {
-                MessageList(uiState = uiState, onRetry = onRetry)
+                MessageList(uiState = uiState, onRetry = onRetry, onReferenceClick = onReferenceClick)
             }
         }
     }
 }
 
 @Composable
-private fun MessageList(uiState: ChatUiState, onRetry: () -> Unit) {
+private fun MessageList(uiState: ChatUiState, onRetry: () -> Unit, onReferenceClick: (EntityReference) -> Unit) {
     val listState = rememberLazyListState()
     val itemCount = uiState.messages.size + if (uiState.isThinking) 1 else 0
 
@@ -204,7 +219,7 @@ private fun MessageList(uiState: ChatUiState, onRetry: () -> Unit) {
         itemsIndexed(uiState.messages) { index, message ->
             val canRetry = message is ChatMessage.Error && message.error.isRetryable &&
                 index == uiState.messages.lastIndex && !uiState.isThinking
-            MessageItem(message, onRetry = onRetry.takeIf { canRetry })
+            MessageItem(message, onRetry = onRetry.takeIf { canRetry }, onReferenceClick = onReferenceClick)
         }
         if (uiState.isThinking) {
             item { ThinkingRow(tool = uiState.currentTool) }
@@ -213,10 +228,10 @@ private fun MessageList(uiState: ChatUiState, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun MessageItem(message: ChatMessage, onRetry: (() -> Unit)?) {
+private fun MessageItem(message: ChatMessage, onRetry: (() -> Unit)?, onReferenceClick: (EntityReference) -> Unit) {
     when (message) {
         is ChatMessage.User -> UserBubble(message.text)
-        is ChatMessage.Assistant -> AssistantMessage(message.text)
+        is ChatMessage.Assistant -> AssistantMessage(message.text, message.references, onReferenceClick)
         is ChatMessage.Error -> ErrorBubble(message.error, onRetry)
     }
 }
@@ -243,7 +258,11 @@ private fun UserBubble(text: String) {
 }
 
 @Composable
-private fun AssistantMessage(text: String) {
+private fun AssistantMessage(
+    text: String,
+    references: List<EntityReference>,
+    onReferenceClick: (EntityReference) -> Unit
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)
@@ -256,10 +275,45 @@ private fun AssistantMessage(text: String) {
                 .padding(top = MaterialTheme.spacing.tiny)
                 .size(AssistantIconSize)
         )
-        Box(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
+        ) {
             SelectableText(text)
+            if (references.isNotEmpty()) ReferenceChips(references, onReferenceClick)
         }
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReferenceChips(references: List<EntityReference>, onClick: (EntityReference) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+        references.forEach { reference ->
+            AssistChip(
+                onClick = { onClick(reference) },
+                label = { Text(reference.label()) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = reference.icon(),
+                        contentDescription = null,
+                        modifier = Modifier.size(AssistChipDefaults.IconSize)
+                    )
+                },
+                colors = AssistChipDefaults.assistChipColors(leadingIconContentColor = PortalGreen)
+            )
+        }
+    }
+}
+
+private fun EntityReference.label(): String = when (this) {
+    is EntityReference.Character -> name
+    is EntityReference.Episode -> "$code · $name"
+}
+
+private fun EntityReference.icon(): ImageVector = when (this) {
+    is EntityReference.Character -> Icons.Filled.Person
+    is EntityReference.Episode -> Icons.Filled.Movie
 }
 
 @Composable
@@ -360,7 +414,7 @@ private fun ToolChip(tool: String) {
 }
 
 private val AssistantError.isRetryable: Boolean
-    get() = this == AssistantError.Network || this == AssistantError.ServiceUnavailable
+    get() = this == AssistantError.Network || this == AssistantError.ServiceUnavailable || this == AssistantError.Timeout
 
 private fun AssistantError.label(): StringResource = when (this) {
     AssistantError.MissingKey -> Res.string.chat_error_missing_key
@@ -368,6 +422,7 @@ private fun AssistantError.label(): StringResource = when (this) {
     AssistantError.QuotaExceeded -> Res.string.chat_error_quota
     AssistantError.TooManySteps -> Res.string.chat_error_too_many_steps
     AssistantError.ServiceUnavailable -> Res.string.chat_error_service
+    AssistantError.Timeout -> Res.string.chat_error_timeout
     AssistantError.Network -> Res.string.chat_error_network
 }
 
@@ -525,7 +580,14 @@ private fun ChatScreenPreview() {
             uiState = ChatUiState(
                 messages = listOf(
                     ChatMessage.User("Which Ricks are dead?"),
-                    ChatMessage.Assistant("Here are 3 dead Ricks: Alien Rick, Cop Rick and Simple Rick."),
+                    ChatMessage.Assistant(
+                        text = "Here are 3 dead Ricks: Alien Rick, Cop Rick and Simple Rick.",
+                        references = listOf(
+                            EntityReference.Character(15, "Alien Rick"),
+                            EntityReference.Character(56, "Cop Rick"),
+                            EntityReference.Character(318, "Simple Rick")
+                        )
+                    ),
                     ChatMessage.User("And Mortys?")
                 ),
                 isThinking = true,
@@ -534,6 +596,7 @@ private fun ChatScreenPreview() {
             onSend = {},
             onStop = {},
             onRetry = {},
+            onReferenceClick = {},
             onNavigateBack = {}
         )
     }
@@ -548,6 +611,7 @@ private fun ChatScreenEmptyPreview() {
             onSend = {},
             onStop = {},
             onRetry = {},
+            onReferenceClick = {},
             onNavigateBack = {}
         )
     }

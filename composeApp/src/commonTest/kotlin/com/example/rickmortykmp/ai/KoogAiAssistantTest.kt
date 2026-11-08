@@ -45,7 +45,10 @@ class KoogAiAssistantTest {
         val events = assistant.ask("Who is dead?").toList()
 
         assertEquals(
-            listOf(AssistantEvent.ToolCalled("search_characters"), AssistantEvent.Answer("Character 1 is dead.")),
+            listOf(
+                AssistantEvent.ToolCalled("search_characters"),
+                AssistantEvent.Answer("Character 1 is dead.", listOf(EntityReference.Character(1, "Character 1")))
+            ),
             events
         )
         assertEquals(CharacterStatus.Dead, characterRepository.searchRequests.single().first.status)

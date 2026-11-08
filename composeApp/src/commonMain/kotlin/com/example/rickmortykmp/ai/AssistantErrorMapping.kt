@@ -2,11 +2,15 @@ package com.example.rickmortykmp.ai
 
 import ai.koog.agents.core.agent.exception.AIAgentMaxNumberOfIterationsReachedException
 import ai.koog.http.client.KoogHttpClientException
+import io.ktor.client.network.sockets.ConnectTimeoutException
+import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.client.plugins.HttpRequestTimeoutException
 
 // Koog wraps HTTP errors in client exceptions, so look through the whole cause chain.
 internal fun Throwable.toAssistantError(): AssistantError {
     val chain = generateSequence(this) { it.cause }.toList()
     if (chain.any { it is AIAgentMaxNumberOfIterationsReachedException }) return AssistantError.TooManySteps
+    if (chain.any { it.isTimeout() }) return AssistantError.Timeout
 
     val http = chain.filterIsInstance<KoogHttpClientException>().firstOrNull { it.statusCode != null }
         ?: return AssistantError.Network
@@ -19,3 +23,6 @@ internal fun Throwable.toAssistantError(): AssistantError {
         else -> AssistantError.Network
     }
 }
+
+private fun Throwable.isTimeout(): Boolean =
+    this is HttpRequestTimeoutException || this is SocketTimeoutException || this is ConnectTimeoutException
