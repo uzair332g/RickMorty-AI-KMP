@@ -6,6 +6,8 @@ import ai.koog.prompt.executor.clients.LLMClientException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class AssistantErrorMappingTest {
     private fun httpError(status: Int, body: String = "") =
@@ -22,5 +24,31 @@ class AssistantErrorMappingTest {
             LLMClientException("GoogleLLMClient", cause = HttpRequestTimeoutException("https://example.com", 60_000)).toAssistantError()
         )
         assertEquals(AssistantError.Network, RuntimeException("Unable to resolve host").toAssistantError())
+    }
+
+    @Test
+    fun logSummaryMasksKeyInUrlButKeepsCauseAndStatus() {
+        val url = "https://generativelanguage.googleapis.com/v1beta/models/m:generateContent?key=SECRET123&alt=sse"
+        val error = LLMClientException(
+            "GoogleLLMClient",
+            cause = KoogHttpClientException("GoogleLLMClient", 503, "Socket timeout [url=$url]")
+        )
+
+        val summary = error.toLogSummary()
+
+        assertFalse("SECRET123" in summary, summary)
+        assertTrue("key=***&alt=sse" in summary, summary)
+        assertTrue("KoogHttpClientException [HTTP 503]" in summary, summary)
+    }
+
+    @Test
+    fun logSummaryMasksKeyInGoogleErrorBody() {
+        val body = "Permission denied:\nConsumer 'api_key:SECRET123' has been suspended."
+
+        val summary = httpError(403, body).toLogSummary()
+
+        assertFalse("SECRET123" in summary, summary)
+        assertTrue("api_key:***" in summary, summary)
+        assertFalse("\n" in summary, summary)
     }
 }

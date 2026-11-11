@@ -13,6 +13,8 @@ import com.example.rickmortykmp.ai.KoogAiAssistant
 import com.example.rickmortykmp.ai.MissingKeyAiAssistant
 import com.example.rickmortykmp.ai.MultiverseTools
 import com.example.rickmortykmp.ai.multiverseToolRegistry
+import io.ktor.client.HttpClient
+import kotlinx.serialization.json.Json
 import org.koin.dsl.module
 
 private val GEMINI_MODEL = GoogleModels.Gemini3_5FlashLite
@@ -25,6 +27,31 @@ private val GEMINI_TIMEOUTS = ConnectionTimeoutConfig(
     socketTimeoutMillis = 30_000
 )
 
+private val GEMINI_SETTINGS = GoogleClientSettings(timeoutConfig = GEMINI_TIMEOUTS)
+
+// Same settings GoogleLLMClient uses for its own client; needed because we build the HTTP client ourselves.
+private val GEMINI_JSON = Json {
+    ignoreUnknownKeys = true
+    isLenient = true
+    encodeDefaults = true
+    explicitNulls = false
+}
+
+// Koog's convenience constructor puts the key in the URL (?key=...), so it showed up in exception messages and logcat.
+// A header keeps it out of URLs. It still ships in the app; the backend proxy is the real fix.
+internal fun geminiClient(apiKey: String, baseClient: HttpClient = HttpClient()) = GoogleLLMClient(
+    settings = GEMINI_SETTINGS,
+    httpClient = KtorKoogHttpClient.Factory(baseClient).create(
+        clientName = "GoogleLLMClient",
+        baseUrl = GEMINI_SETTINGS.baseUrl,
+        headers = mapOf("x-goog-api-key" to apiKey),
+        requestTimeoutMillis = GEMINI_TIMEOUTS.requestTimeoutMillis,
+        connectTimeoutMillis = GEMINI_TIMEOUTS.connectTimeoutMillis,
+        socketTimeoutMillis = GEMINI_TIMEOUTS.socketTimeoutMillis,
+        json = GEMINI_JSON
+    )
+)
+
 val aiModule = module {
     single { MultiverseTools(get(), get(), get(), get(), get()) }
     single<AiAssistant> {
@@ -32,13 +59,8 @@ val aiModule = module {
         if (apiKey.isBlank()) {
             MissingKeyAiAssistant()
         } else {
-            val gemini = GoogleLLMClient(
-                apiKey = apiKey,
-                settings = GoogleClientSettings(timeoutConfig = GEMINI_TIMEOUTS),
-                httpClientFactory = KtorKoogHttpClient.Factory()
-            )
             KoogAiAssistant(
-                executor = MultiLLMPromptExecutor(mapOf(LLMProvider.Google to gemini)),
+                executor = MultiLLMPromptExecutor(mapOf(LLMProvider.Google to geminiClient(apiKey))),
                 model = GEMINI_MODEL,
                 toolRegistry = multiverseToolRegistry(get())
             )

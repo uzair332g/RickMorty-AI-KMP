@@ -45,7 +45,7 @@ class KoogAiAssistant(
         val answer = agent.run(agentInput(question, history))
         send(AssistantEvent.Answer(answer, seenLock.withLock { referencesIn(answer, seen) }))
     }.catch { error ->
-        logger.warn(error) { "Assistant request failed" }
+        logger.warn { "Assistant request failed: ${error.toLogSummary()}" }
         emit(AssistantEvent.Failed(error.toAssistantError()))
     }
 
