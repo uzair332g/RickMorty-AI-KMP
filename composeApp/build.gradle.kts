@@ -118,11 +118,12 @@ val localProperties = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
-// Development only: the key is read from local.properties
+// Development only: the keys are read from local.properties
 buildkonfig {
     packageName = "com.example.rickmortykmp"
     defaultConfigs {
         buildConfigField(STRING, "GEMINI_API_KEY", localProperties.getProperty("GEMINI_API_KEY", ""))
+        buildConfigField(STRING, "GROQ_API_KEY", localProperties.getProperty("GROQ_API_KEY", ""))
     }
 }
 
