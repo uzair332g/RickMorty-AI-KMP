@@ -16,7 +16,7 @@ internal fun Throwable.toAssistantError(): AssistantError {
         ?: return AssistantError.Network
     val status = http.statusCode ?: return AssistantError.Network
     return when {
-        status == 429 -> AssistantError.QuotaExceeded
+        status == 429 || status == 402 -> AssistantError.QuotaExceeded
         status == 401 || status == 403 -> AssistantError.InvalidKey
         status == 400 && http.errorBody.orEmpty().contains("API_KEY_INVALID") -> AssistantError.InvalidKey
         status >= 500 -> AssistantError.ServiceUnavailable

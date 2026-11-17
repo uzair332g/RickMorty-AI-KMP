@@ -118,12 +118,20 @@ val localProperties = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
-// Development only: the keys are read from local.properties
+// The proxy URL isn't secret, so it's in gradle.properties; local.properties can override it (blank = no proxy).
+val aiProxyUrl = localProperties.getProperty("AI_PROXY_URL")
+    ?: providers.gradleProperty("AI_PROXY_URL").getOrElse("")
+
+// Keys are for development without the proxy. With a proxy they are left out, so no build can contain them by accident.
+fun developmentKey(name: String): String =
+    if (aiProxyUrl.isBlank()) localProperties.getProperty(name, "") else ""
+
 buildkonfig {
     packageName = "com.example.rickmortykmp"
     defaultConfigs {
-        buildConfigField(STRING, "GEMINI_API_KEY", localProperties.getProperty("GEMINI_API_KEY", ""))
-        buildConfigField(STRING, "GROQ_API_KEY", localProperties.getProperty("GROQ_API_KEY", ""))
+        buildConfigField(STRING, "GEMINI_API_KEY", developmentKey("GEMINI_API_KEY"))
+        buildConfigField(STRING, "GROQ_API_KEY", developmentKey("GROQ_API_KEY"))
+        buildConfigField(STRING, "AI_PROXY_URL", aiProxyUrl.trim().trimEnd('/'))
     }
 }
 

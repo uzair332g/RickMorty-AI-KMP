@@ -21,8 +21,6 @@ import com.example.rickmortykmp.ai.multiverseToolRegistry
 import io.ktor.client.HttpClient
 import kotlinx.serialization.json.Json
 import org.koin.dsl.module
-import kotlin.let
-import kotlin.text.isNotBlank
 
 private val GEMINI_MODEL = GoogleModels.Gemini3_5FlashLite
 
@@ -34,7 +32,11 @@ private val MODEL_TIMEOUTS = ConnectionTimeoutConfig(
     socketTimeoutMillis = 30_000
 )
 
-private val GEMINI_SETTINGS = GoogleClientSettings(timeoutConfig = MODEL_TIMEOUTS)
+private const val GEMINI_URL = "https://generativelanguage.googleapis.com"
+private const val GROQ_URL = "https://api.groq.com/openai"
+
+// The clients always send a key. The proxy ignores this one and adds the real key.
+private const val PROXY_KEY = "proxy"
 
 // Same settings GoogleLLMClient uses for its own client; needed because we build the HTTP client ourselves.
 private val GEMINI_JSON = Json {
@@ -45,12 +47,16 @@ private val GEMINI_JSON = Json {
 }
 
 // Koog's convenience constructor puts the key in the URL (?key=...), so it showed up in exception messages and logcat.
-// A header keeps it out of URLs. It still ships in the app; the backend proxy is the real fix.
-internal fun geminiClient(apiKey: String, baseClient: HttpClient = HttpClient()) = GoogleLLMClient(
-    settings = GEMINI_SETTINGS,
+// A header keeps it out of URLs. Without the proxy (see server/) it still ships in the app.
+internal fun geminiClient(
+    apiKey: String,
+    baseClient: HttpClient = HttpClient(),
+    baseUrl: String = GEMINI_URL
+) = GoogleLLMClient(
+    settings = GoogleClientSettings(baseUrl = baseUrl, timeoutConfig = MODEL_TIMEOUTS),
     httpClient = KtorKoogHttpClient.Factory(baseClient).create(
         clientName = "GoogleLLMClient",
-        baseUrl = GEMINI_SETTINGS.baseUrl,
+        baseUrl = baseUrl,
         headers = mapOf("x-goog-api-key" to apiKey),
         requestTimeoutMillis = MODEL_TIMEOUTS.requestTimeoutMillis,
         connectTimeoutMillis = MODEL_TIMEOUTS.connectTimeoutMillis,
@@ -59,16 +65,10 @@ internal fun geminiClient(apiKey: String, baseClient: HttpClient = HttpClient())
     )
 )
 
-// Groq speaks the OpenAI API, so Koog's OpenAI client works with another base URL. It already sends the key in a header.
-private val GROQ_SETTINGS = OpenAIClientSettings(
-    baseUrl = "https://api.groq.com/openai",
-    timeoutConfig = MODEL_TIMEOUTS
-)
-
-// Not in Koog's model list. The provider is OpenAI because that's the client that handles it.
-internal val GROQ_MODEL = LLModel(
+// Not in Koog's model list. The provider is OpenAI because that's the client that handles them.
+private fun groqModel(id: String) = LLModel(
     provider = LLMProvider.OpenAI,
-    id = "openai/gpt-oss-120b",
+    id = id,
     capabilities = listOf(
         LLMCapability.Completion,
         LLMCapability.Tools,
@@ -79,9 +79,18 @@ internal val GROQ_MODEL = LLModel(
     contextLength = 131_072
 )
 
-internal fun groqClient(apiKey: String, baseClient: HttpClient = HttpClient()) = OpenAILLMClient(
+// Groq's limits are per model, so the smaller one still works when the first has used up its quota.
+internal val GROQ_MODEL = groqModel("openai/gpt-oss-120b")
+internal val GROQ_BACKUP_MODEL = groqModel("openai/gpt-oss-20b")
+
+// Groq speaks the OpenAI API, so Koog's OpenAI client works with another base URL. It already sends the key in a header.
+internal fun groqClient(
+    apiKey: String,
+    baseClient: HttpClient = HttpClient(),
+    baseUrl: String = GROQ_URL
+) = OpenAILLMClient(
     apiKey = apiKey,
-    settings = GROQ_SETTINGS,
+    settings = OpenAIClientSettings(baseUrl = baseUrl, timeoutConfig = MODEL_TIMEOUTS),
     httpClientFactory = KtorKoogHttpClient.Factory(baseClient)
 )
 
@@ -89,13 +98,23 @@ val aiModule = module {
     single { MultiverseTools(get(), get(), get(), get(), get()) }
     single<AiAssistant> {
         val tools = multiverseToolRegistry(get())
+        val proxy = BuildKonfig.AI_PROXY_URL
+        val gemini = when {
+            proxy.isNotBlank() -> geminiClient(PROXY_KEY, baseUrl = "$proxy/gemini")
+            BuildKonfig.GEMINI_API_KEY.isNotBlank() -> geminiClient(BuildKonfig.GEMINI_API_KEY)
+            else -> null
+        }
+        val groq = when {
+            proxy.isNotBlank() -> groqClient(PROXY_KEY, baseUrl = "$proxy/groq")
+            BuildKonfig.GROQ_API_KEY.isNotBlank() -> groqClient(BuildKonfig.GROQ_API_KEY)
+            else -> null
+        }
         // In the order they are tried. A provider without a key is left out.
         val assistants = buildList {
-            BuildKonfig.GEMINI_API_KEY.takeIf { it.isNotBlank() }?.let { key ->
-                add(KoogAiAssistant(MultiLLMPromptExecutor(geminiClient(key)), GEMINI_MODEL, tools))
-            }
-            BuildKonfig.GROQ_API_KEY.takeIf { it.isNotBlank() }?.let { key ->
-                add(KoogAiAssistant(MultiLLMPromptExecutor(groqClient(key)), GROQ_MODEL, tools))
+            gemini?.let { add(KoogAiAssistant(MultiLLMPromptExecutor(it), GEMINI_MODEL, tools)) }
+            groq?.let {
+                add(KoogAiAssistant(MultiLLMPromptExecutor(it), GROQ_MODEL, tools))
+                add(KoogAiAssistant(MultiLLMPromptExecutor(it), GROQ_BACKUP_MODEL, tools))
             }
         }
         if (assistants.isEmpty()) MissingKeyAiAssistant() else FallbackAiAssistant(assistants)

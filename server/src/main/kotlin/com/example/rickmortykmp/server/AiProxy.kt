@@ -1,0 +1,132 @@
+package com.example.rickmortykmp.server
+
+import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsBytes
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.ByteArrayContent
+import io.ktor.http.isSuccess
+import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.log
+import io.ktor.server.plugins.origin
+import io.ktor.server.request.receiveChannel
+import io.ktor.server.response.respondBytes
+import io.ktor.server.response.respondText
+import io.ktor.server.routing.get
+import io.ktor.server.routing.post
+import io.ktor.server.routing.routing
+import io.ktor.utils.io.readRemaining
+import kotlinx.io.IOException
+import kotlinx.io.readByteArray
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+
+// Must match the models in the app's AiModule. Anything else is refused, so the keys can't be used for other models.
+internal const val GEMINI_MODEL = "gemini-3.5-flash-lite"
+internal val GROQ_MODELS = setOf("openai/gpt-oss-120b", "openai/gpt-oss-20b")
+
+private const val GEMINI_CALL = "$GEMINI_MODEL:generateContent"
+private const val GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/$GEMINI_CALL"
+private const val GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+
+private const val MAX_BODY_BYTES = 256 * 1024
+
+// Shorter than the app's 30 s socket timeout, so the app gets a clear 504 and can switch provider.
+private const val PROVIDER_TIMEOUT_MILLIS = 25_000L
+
+private class Provider(val name: String, val url: String, val keyHeader: String, val keyValue: String?)
+
+/**
+ * Forwards the app's AI calls and adds the API key, so no key ships in the app.
+ * A provider without a key is turned off. The live server only has a Groq key.
+ */
+fun Application.aiProxy(
+    config: ProxyConfig,
+    client: HttpClient,
+    limits: UsageLimits = UsageLimits(config.callsPerClientPerDay, config.callsPerDay)
+) {
+    val http = client.config {
+        install(HttpTimeout) { requestTimeoutMillis = PROVIDER_TIMEOUT_MILLIS }
+        followRedirects = false
+    }
+    val gemini = Provider("Gemini", GEMINI_URL, "x-goog-api-key", config.geminiKey)
+    val groq = Provider("Groq", GROQ_URL, HttpHeaders.Authorization, config.groqKey?.let { "Bearer $it" })
+
+    routing {
+        get("/health") { call.respondText("ok") }
+
+        post("/gemini/v1beta/models/{call}") {
+            if (call.parameters["call"] != GEMINI_CALL) return@post call.fail(HttpStatusCode.NotFound)
+            val body = call.bodyWithinLimit() ?: return@post call.fail(HttpStatusCode.PayloadTooLarge)
+            forward(call, http, gemini, limits, body)
+        }
+
+        post("/groq/v1/chat/completions") {
+            val body = call.bodyWithinLimit() ?: return@post call.fail(HttpStatusCode.PayloadTooLarge)
+            if (modelIn(body) !in GROQ_MODELS) return@post call.fail(HttpStatusCode.BadRequest)
+            forward(call, http, groq, limits, body)
+        }
+    }
+}
+
+private suspend fun Application.forward(
+    call: ApplicationCall,
+    http: HttpClient,
+    provider: Provider,
+    limits: UsageLimits,
+    body: ByteArray
+) {
+    val key = provider.keyValue ?: return call.fail(HttpStatusCode.ServiceUnavailable)
+    val forwardedFor = call.request.headers.getAll(HttpHeaders.XForwardedFor)?.joinToString(",")
+    val client = clientId(forwardedFor, call.request.origin.remoteAddress)
+    if (!limits.tryAcquire(client)) return call.fail(HttpStatusCode.TooManyRequests)
+
+    try {
+        val response = http.post(provider.url) {
+            header(provider.keyHeader, key)
+            setBody(ByteArrayContent(body, ContentType.Application.Json))
+        }
+        if (response.status.isSuccess()) {
+            call.respondBytes(response.bodyAsBytes(), ContentType.Application.Json)
+            return
+        }
+        // Only the status is passed on or logged: provider error texts can contain the key.
+        val providerBody = response.bodyAsBytes().decodeToString()
+        log.warn("${provider.name} answered ${response.status.value}")
+        call.fail(statusForApp(response.status, providerBody))
+    } catch (_: HttpRequestTimeoutException) {
+        log.warn("${provider.name} timed out")
+        call.fail(HttpStatusCode.GatewayTimeout)
+    } catch (e: IOException) {
+        log.warn("${provider.name} could not be reached: ${e::class.simpleName}")
+        call.fail(HttpStatusCode.BadGateway)
+    }
+}
+
+// A rejected key is the server's problem, not the user's, so the app sees an outage and can switch provider.
+private fun statusForApp(status: HttpStatusCode, body: String): HttpStatusCode {
+    val keyRejected = status.value == 401 || status.value == 403 ||
+        (status.value == 400 && "API_KEY_INVALID" in body)
+    return if (keyRejected || status.value < 400) HttpStatusCode.BadGateway else status
+}
+
+private suspend fun ApplicationCall.bodyWithinLimit(): ByteArray? =
+    receiveChannel().readRemaining(MAX_BODY_BYTES + 1L).readByteArray().takeIf { it.size <= MAX_BODY_BYTES }
+
+private fun modelIn(body: ByteArray): String? = runCatching {
+    (Json.parseToJsonElement(body.decodeToString()).jsonObject["model"] as? JsonPrimitive)?.content
+}.getOrNull()
+
+private suspend fun ApplicationCall.fail(status: HttpStatusCode) = respondText(
+    """{"error":{"code":${status.value},"message":"${status.description}"}}""",
+    ContentType.Application.Json,
+    status
+)
