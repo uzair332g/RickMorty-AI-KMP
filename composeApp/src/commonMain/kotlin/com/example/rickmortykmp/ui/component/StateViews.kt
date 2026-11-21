@@ -1,22 +1,42 @@
 package com.example.rickmortykmp.ui.component
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.example.rickmortykmp.generated.resources.Res
 import com.example.rickmortykmp.generated.resources.*
-import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
+import com.example.rickmortykmp.ui.theme.OnPortalGreen
+import com.example.rickmortykmp.ui.theme.PortalGreen
+import com.example.rickmortykmp.ui.theme.PreviewTheme
 import com.example.rickmortykmp.ui.theme.spacing
 import org.jetbrains.compose.resources.stringResource
 
@@ -34,26 +54,24 @@ fun ErrorStateView(
     modifier: Modifier = Modifier,
     title: String? = null
 ) {
-    val errorTitle = title ?: stringResource(Res.string.error_default_title)
-
-    Column(
+    StateMessage(
+        icon = Icons.Filled.CloudOff,
+        title = title ?: stringResource(Res.string.error_default_title),
+        message = message,
         modifier = modifier
-            .fillMaxSize()
-            .padding(MaterialTheme.spacing.screen),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(
-            MaterialTheme.spacing.large,
-            Alignment.CenterVertically
-        )
     ) {
-        Text(
-            text = errorTitle,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.error,
-            textAlign = TextAlign.Center
-        )
-        Text(message, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-        Button(onClick = onRetry) { Text(stringResource(Res.string.button_try_again)) }
+        Button(
+            onClick = onRetry,
+            colors = ButtonDefaults.buttonColors(containerColor = PortalGreen, contentColor = OnPortalGreen)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Refresh,
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.IconSize)
+            )
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(stringResource(Res.string.button_try_again))
+        }
     }
 }
 
@@ -62,23 +80,87 @@ fun EmptyStateView(
     message: String,
     modifier: Modifier = Modifier
 ) {
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(message, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+    StateMessage(icon = Icons.Filled.SearchOff, title = message, modifier = modifier)
+}
+
+@Composable
+private fun StateMessage(
+    icon: ImageVector,
+    title: String,
+    modifier: Modifier = Modifier,
+    message: String? = null,
+    action: (@Composable () -> Unit)? = null
+) {
+    val brandBrush = Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, PortalGreen))
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(MaterialTheme.spacing.screen),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large, Alignment.CenterVertically)
+    ) {
+        PortalBadge(icon = icon, brush = brandBrush)
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmall.copy(brush = brandBrush, fontWeight = FontWeight.Bold),
+            textAlign = TextAlign.Center
+        )
+        if (message != null) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+        if (action != null) {
+            Spacer(Modifier.height(MaterialTheme.spacing.small))
+            action()
+        }
     }
 }
 
-@Preview(showBackground = true)
 @Composable
-private fun LoadingStateViewPreview() {
-    RickAndMortyTheme {
+private fun PortalBadge(icon: ImageVector, brush: Brush) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(PortalBadgeSize)
+            .background(
+                Brush.radialGradient(listOf(PortalGreen.copy(alpha = 0.35f), Color.Transparent)),
+                CircleShape
+            )
+            .padding(PortalBadgeGlow)
+            .border(PortalBadgeRing, brush, CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = PortalGreen,
+            modifier = Modifier.size(PortalBadgeIconSize)
+        )
+    }
+}
+
+private val PortalBadgeSize = 136.dp
+private val PortalBadgeGlow = 16.dp
+private val PortalBadgeRing = 3.dp
+private val PortalBadgeIconSize = 48.dp
+
+@PreviewLightDark
+@Composable
+internal fun LoadingStateViewPreview() {
+    PreviewTheme {
         LoadingStateView()
     }
 }
 
-@Preview(showBackground = true)
+@PreviewLightDark
 @Composable
-private fun ErrorStateViewPreview() {
-    RickAndMortyTheme {
+internal fun ErrorStateViewPreview() {
+    PreviewTheme {
         ErrorStateView(
             message = "Failed to load data.",
             onRetry = {}
@@ -86,10 +168,10 @@ private fun ErrorStateViewPreview() {
     }
 }
 
-@Preview(showBackground = true)
+@PreviewLightDark
 @Composable
-private fun EmptyStateViewPreview() {
-    RickAndMortyTheme {
+internal fun EmptyStateViewPreview() {
+    PreviewTheme {
         EmptyStateView(
             message = "No items found."
         )

@@ -81,7 +81,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.example.rickmortykmp.ai.AssistantError
 import com.example.rickmortykmp.ai.EntityReference
@@ -115,7 +115,7 @@ import com.example.rickmortykmp.presentation.model.ChatUiState
 import com.example.rickmortykmp.presentation.viewmodel.ChatViewModel
 import com.example.rickmortykmp.ui.theme.OnPortalGreen
 import com.example.rickmortykmp.ui.theme.PortalGreen
-import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
+import com.example.rickmortykmp.ui.theme.PreviewTheme
 import com.example.rickmortykmp.ui.theme.spacing
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -572,10 +572,10 @@ private fun ChatInput(isThinking: Boolean, onSend: (String) -> Unit, onStop: () 
     )
 }
 
-@Preview
+@PreviewLightDark
 @Composable
-private fun ChatScreenPreview() {
-    RickAndMortyTheme {
+internal fun ChatScreenPreview() {
+    PreviewTheme {
         ChatScreenContent(
             uiState = ChatUiState(
                 messages = listOf(
@@ -602,10 +602,10 @@ private fun ChatScreenPreview() {
     }
 }
 
-@Preview
+@PreviewLightDark
 @Composable
-private fun ChatScreenEmptyPreview() {
-    RickAndMortyTheme {
+internal fun ChatScreenEmptyPreview() {
+    PreviewTheme {
         ChatScreenContent(
             uiState = ChatUiState(),
             onSend = {},

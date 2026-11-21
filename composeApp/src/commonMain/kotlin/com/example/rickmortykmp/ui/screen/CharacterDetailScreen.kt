@@ -34,7 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.example.rickmortykmp.domain.model.Character
@@ -54,7 +54,7 @@ import com.example.rickmortykmp.presentation.viewmodel.CharacterDetailViewModel
 import com.example.rickmortykmp.ui.component.ErrorStateView
 import com.example.rickmortykmp.ui.component.LoadingStateView
 import com.example.rickmortykmp.ui.component.StatusLabel
-import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
+import com.example.rickmortykmp.ui.theme.PreviewTheme
 import com.example.rickmortykmp.ui.theme.spacing
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -224,10 +224,10 @@ private fun InfoRow(label: String, value: String, modifier: Modifier = Modifier)
     }
 }
 
-@Preview
+@PreviewLightDark
 @Composable
-private fun CharacterDetailScreenPreview() {
-    RickAndMortyTheme {
+internal fun CharacterDetailScreenPreview() {
+    PreviewTheme {
         SuccessContent(
             character = Character(
                 id = 1,

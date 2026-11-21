@@ -39,7 +39,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import org.koin.compose.viewmodel.koinViewModel
 import coil3.compose.AsyncImage
@@ -54,7 +54,7 @@ import com.example.rickmortykmp.ui.component.ErrorStateView
 import com.example.rickmortykmp.ui.component.LoadingStateView
 import com.example.rickmortykmp.ui.component.StatusLabel
 import com.example.rickmortykmp.ui.component.label
-import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
+import com.example.rickmortykmp.ui.theme.PreviewTheme
 import com.example.rickmortykmp.ui.theme.spacing
 import org.jetbrains.compose.resources.stringResource
 import com.example.rickmortykmp.generated.resources.Res
@@ -346,9 +346,9 @@ private fun CharacterCard(
     }
 }
 
-@Preview
+@PreviewLightDark
 @Composable
-private fun EpisodeDetailScreenPreview() {
+internal fun EpisodeDetailScreenPreview() {
     val sampleEpisode = Episode(
         id = 1,
         name = "Pilot",
@@ -385,20 +385,20 @@ private fun EpisodeDetailScreenPreview() {
         ),
         Character(
             id = 3,
-            name = "Morty Smith",
+            name = "Summer Smith",
             status = CharacterStatus.Alive,
             species = "Human",
             type = "",
-            gender = "Male",
+            gender = "Female",
             origin = Location(name = "origin", url = ""),
             location = Location(name = "Location", url = ""),
-            image = "https://rickandmortyapi.com/api/character/avatar/2.jpeg",
+            image = "https://rickandmortyapi.com/api/character/avatar/3.jpeg",
             episode = emptyList()
         )
 
     )
 
-    RickAndMortyTheme {
+    PreviewTheme {
         SuccessContent(
             data = EpisodeDetailData(
                 episode = sampleEpisode,

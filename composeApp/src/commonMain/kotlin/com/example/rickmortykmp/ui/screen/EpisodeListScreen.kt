@@ -45,7 +45,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import org.koin.compose.viewmodel.koinViewModel
@@ -59,7 +59,7 @@ import com.example.rickmortykmp.ui.component.ErrorStateView
 import com.example.rickmortykmp.ui.component.LoadingStateView
 import com.example.rickmortykmp.ui.theme.OnPortalGreen
 import com.example.rickmortykmp.ui.theme.PortalGreen
-import com.example.rickmortykmp.ui.theme.RickAndMortyTheme
+import com.example.rickmortykmp.ui.theme.PreviewTheme
 import com.example.rickmortykmp.ui.theme.spacing
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -388,9 +388,9 @@ private fun toCharacterAvatarUrl(characterUrl: String): String? =
         .toIntOrNull()
         ?.let { "https://rickandmortyapi.com/api/character/avatar/$it.jpeg" }
 
-@Preview
+@PreviewLightDark
 @Composable
-private fun EpisodeListScreenPreview() {
+internal fun EpisodeListScreenPreview() {
     val sampleEpisodes = listOf(
         Episode(
             1,
@@ -409,14 +409,23 @@ private fun EpisodeListScreenPreview() {
             "December 16, 2013",
             "S01E03",
             listOf(
-                "https://rickandmortyapi.com/api/character/1",
-                "https://rickandmortyapi.com/api/character/2"
+                "https://rickandmortyapi.com/api/character/2",
+                "https://rickandmortyapi.com/api/character/1"
             ),
             ""
         ),
-        Episode(4, "A Rickle in Time", "July 26, 2015", "S02E01", emptyList(), "")
+        Episode(4, "A Rickle in Time", "July 26, 2015", "S02E01",
+            listOf(
+            "https://rickandmortyapi.com/api/character/1",
+            "https://rickandmortyapi.com/api/character/2",
+            "https://rickandmortyapi.com/api/character/3",
+            "https://rickandmortyapi.com/api/character/1",
+            "https://rickandmortyapi.com/api/character/1",
+            "https://rickandmortyapi.com/api/character/1",
+            "https://rickandmortyapi.com/api/character/1"
+        ), "")
     )
-    RickAndMortyTheme {
+    PreviewTheme {
         EpisodeListScreenContent(
             uiState = UIState.Success(EpisodeListData(episodesBySeason = sampleEpisodes.groupBySeason())),
             onEpisodeClick = {},

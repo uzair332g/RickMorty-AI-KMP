@@ -1,4 +1,5 @@
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
@@ -11,6 +12,7 @@ plugins {
     alias(libs.plugins.composeHotReload)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.buildKonfig)
+    alias(libs.plugins.roborazzi)
 }
 
 kotlin {
@@ -72,6 +74,25 @@ kotlin {
             implementation(libs.ktor.client.mock)
             implementation(libs.koog.agents.test)
         }
+        androidUnitTest.dependencies {
+            implementation(libs.junit)
+            implementation(libs.robolectric)
+            implementation(libs.roborazzi)
+            implementation(libs.roborazzi.compose)
+            implementation(libs.roborazzi.annotations)
+            implementation(libs.roborazzi.previewScannerSupport)
+            implementation(libs.composable.preview.scanner)
+            implementation(libs.androidx.compose.ui.test.junit4)
+        }
+        jvmTest.dependencies {
+            implementation(libs.junit)
+            implementation(libs.roborazzi.desktopPreviewScannerSupport)
+            implementation(libs.composable.preview.scanner)
+        }
+        iosTest.dependencies {
+            implementation(libs.roborazzi.compose.ios)
+            implementation(libs.compose.uiTest)
+        }
         jvmMain.dependencies {
             implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutinesSwing)
@@ -108,10 +129,43 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    testOptions {
+        unitTests {
+            // Robolectric needs the merged Android resources to render Compose.
+            isIncludeAndroidResources = true
+            all { it.systemProperties["robolectric.pixelCopyRenderMode"] = "hardware" }
+        }
+    }
 }
 
 dependencies {
     debugImplementation(libs.compose.uiTooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+// Android and desktop: one screenshot test per @Preview under the ui package (App/MainActivity previews need Koin
+// and the network, so they stay out). iOS can't scan previews, so iosTest calls them by hand.
+// Each platform renders differently, so each keeps its own reference images under screenshots/<target>.
+roborazzi {
+    outputDir.set(layout.projectDirectory.dir("screenshots"))
+    @OptIn(ExperimentalRoborazziApi::class)
+    separateOutputDirs.set(true)
+    @OptIn(ExperimentalRoborazziApi::class)
+    generateComposePreviewDesktopTests {
+        enable = true
+        packages = listOf("com.example.rickmortykmp.ui")
+        includePrivatePreviews = true
+    }
+    @OptIn(ExperimentalRoborazziApi::class)
+    generateComposePreviewRobolectricTests {
+        enable = true
+        packages = listOf("com.example.rickmortykmp.ui")
+        includePrivatePreviews = true
+        robolectricConfig = mapOf(
+            "sdk" to "[35]",
+            "qualifiers" to "RobolectricDeviceQualifiers.Pixel5",
+        )
+    }
 }
 
 val localProperties = Properties().apply {
