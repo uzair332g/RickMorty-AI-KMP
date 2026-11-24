@@ -16,6 +16,11 @@ plugins {
 }
 
 kotlin {
+    compilerOptions {
+        // UI tests use an expect class (PlatformUiTest) to run with Robolectric on Android.
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+
     androidTarget {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
@@ -73,6 +78,7 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.ktor.client.mock)
             implementation(libs.koog.agents.test)
+            implementation(libs.compose.uiTest)
         }
         androidUnitTest.dependencies {
             implementation(libs.junit)
@@ -91,7 +97,6 @@ kotlin {
         }
         iosTest.dependencies {
             implementation(libs.roborazzi.compose.ios)
-            implementation(libs.compose.uiTest)
         }
         jvmMain.dependencies {
             implementation(compose.desktop.currentOs)

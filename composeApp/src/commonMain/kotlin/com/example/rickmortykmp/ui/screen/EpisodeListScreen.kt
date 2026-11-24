@@ -39,6 +39,8 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -121,12 +123,8 @@ private fun EpisodeListScreenContent(
                 expanded = fabExpanded,
                 containerColor = PortalGreen,
                 contentColor = OnPortalGreen,
-                icon = {
-                    Icon(
-                        imageVector = Icons.Filled.AutoAwesome,
-                        contentDescription = if (fabExpanded) null else askLabel
-                    )
-                },
+                modifier = Modifier.semantics { contentDescription = askLabel },
+                icon = { Icon(imageVector = Icons.Filled.AutoAwesome, contentDescription = null) },
                 text = { Text(askLabel) }
             )
         },
