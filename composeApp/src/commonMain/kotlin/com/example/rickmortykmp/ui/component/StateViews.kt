@@ -1,5 +1,12 @@
 package com.example.rickmortykmp.ui.component
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -18,18 +25,29 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.example.rickmortykmp.generated.resources.Res
@@ -43,7 +61,48 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun LoadingStateView(modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator()
+        PortalLoader()
+    }
+}
+
+@Composable
+fun PortalLoader(modifier: Modifier = Modifier, size: Dp = PortalBadgeSize) {
+    val label = stringResource(Res.string.content_description_loading)
+    val primary = MaterialTheme.colorScheme.primary
+    val transition = rememberInfiniteTransition()
+    val rotation by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(PortalSpinMillis, easing = LinearEasing))
+    )
+    val glow by transition.animateFloat(
+        initialValue = 0.7f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(PortalSpinMillis / 2), RepeatMode.Reverse)
+    )
+
+    Canvas(
+        modifier = modifier
+            .size(size)
+            .semantics {
+                contentDescription = label
+                progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+            }
+    ) {
+        val radius = this.size.minDimension / 2
+        drawCircle(
+            brush = Brush.radialGradient(listOf(PortalGreen.copy(alpha = 0.35f * glow), Color.Transparent)),
+            radius = radius
+        )
+
+        val stroke = radius * 0.08f
+        val outerRadius = radius * 0.72f
+        rotate(rotation) {
+            drawComet(listOf(primary, PortalGreen), outerRadius, stroke, sweepAngle = 300f)
+        }
+        rotate(-rotation * 1.5f) {
+            drawComet(listOf(PortalGreen), outerRadius * 0.6f, stroke * 0.6f, sweepAngle = 240f)
+        }
     }
 }
 
@@ -144,10 +203,31 @@ private fun PortalBadge(icon: ImageVector, brush: Brush) {
     }
 }
 
+private fun DrawScope.drawComet(colors: List<Color>, radius: Float, stroke: Float, sweepAngle: Float) {
+    val tailStart = 10f
+    val stops = buildList {
+        add(0f to Color.Transparent)
+        add(tailStart / 360f to Color.Transparent)
+        colors.forEachIndexed { index, color ->
+            add((tailStart + sweepAngle * (index + 1) / colors.size) / 360f to color)
+        }
+    }
+    drawArc(
+        brush = Brush.sweepGradient(*stops.toTypedArray()),
+        startAngle = tailStart,
+        sweepAngle = sweepAngle,
+        useCenter = false,
+        topLeft = Offset(center.x - radius, center.y - radius),
+        size = Size(radius * 2, radius * 2),
+        style = Stroke(width = stroke, cap = StrokeCap.Round)
+    )
+}
+
 private val PortalBadgeSize = 136.dp
 private val PortalBadgeGlow = 16.dp
 private val PortalBadgeRing = 3.dp
 private val PortalBadgeIconSize = 48.dp
+private const val PortalSpinMillis = 1400
 
 @PreviewLightDark
 @Composable

@@ -18,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,6 +51,7 @@ import com.example.rickmortykmp.presentation.model.UIState
 import com.example.rickmortykmp.presentation.viewmodel.EpisodeDetailViewModel
 import com.example.rickmortykmp.ui.component.ErrorStateView
 import com.example.rickmortykmp.ui.component.LoadingStateView
+import com.example.rickmortykmp.ui.component.PortalLoader
 import com.example.rickmortykmp.ui.component.StatusLabel
 import com.example.rickmortykmp.ui.component.label
 import com.example.rickmortykmp.ui.theme.PreviewTheme
@@ -69,6 +69,7 @@ import com.example.rickmortykmp.generated.resources.section_characters
 private object EpisodeDetailDefaults {
     val characterLoadingHeight = 120.dp
     val characterAvatarSize = 72.dp
+    val characterLoaderSize = 96.dp
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -219,7 +220,7 @@ private fun CharactersSection(
                     .fillMaxWidth()
                     .height(EpisodeDetailDefaults.characterLoadingHeight),
                 contentAlignment = Alignment.Center
-            ) { CircularProgressIndicator() }
+            ) { PortalLoader(size = EpisodeDetailDefaults.characterLoaderSize) }
 
             error != null -> Text(
                 text = error,

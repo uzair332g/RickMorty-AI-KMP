@@ -14,6 +14,7 @@ import com.example.rickmortykmp.fakes.testEpisode
 import com.example.rickmortykmp.generated.resources.Res
 import com.example.rickmortykmp.generated.resources.button_try_again
 import com.example.rickmortykmp.generated.resources.chat_title
+import com.example.rickmortykmp.generated.resources.content_description_loading
 import com.example.rickmortykmp.generated.resources.empty_no_episodes_found
 import com.example.rickmortykmp.generated.resources.episodes_count
 import com.example.rickmortykmp.generated.resources.error_unable_load_episodes
@@ -23,6 +24,7 @@ import com.example.rickmortykmp.generated.resources.seasons_count
 import com.example.rickmortykmp.presentation.viewmodel.EpisodeListViewModel
 import com.example.rickmortykmp.ui.UiTest
 import com.example.rickmortykmp.ui.setAppContent
+import kotlinx.coroutines.CompletableDeferred
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
@@ -88,6 +90,19 @@ class EpisodeListScreenTest : UiTest() {
         onNodeWithContentDescription(getString(Res.string.chat_title)).performClick()
 
         assertEquals(1, askClicks)
+    }
+
+    @Test
+    fun showsLoaderWhileEpisodesLoad() = runComposeUiTest {
+        val gate = CompletableDeferred<Unit>()
+        repository.gate = gate
+        showScreen()
+
+        onNodeWithContentDescription(getString(Res.string.content_description_loading)).assertIsDisplayed()
+
+        gate.complete(Unit)
+        onNodeWithContentDescription(getString(Res.string.content_description_loading)).assertDoesNotExist()
+        onNodeWithText("Episode 1").assertIsDisplayed()
     }
 
     @Test
