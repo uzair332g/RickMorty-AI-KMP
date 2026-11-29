@@ -1,0 +1,85 @@
+package io.github.uzair332g.rickmorty.ai
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+
+// Something from the app's data that an answer mentions, shown as a tappable chip.
+sealed interface EntityReference {
+    val id: Int
+    val name: String
+
+    data class Character(override val id: Int, override val name: String) : EntityReference
+    data class Episode(override val id: Int, override val name: String, val code: String) : EntityReference
+}
+
+// Reads the characters and episodes out of a MultiverseTools JSON result. Error results give nothing.
+internal fun entitiesInToolResult(result: String): List<EntityReference> {
+    val root = runCatching { Json.parseToJsonElement(result) }.getOrElse { return emptyList() }
+    return buildList { collectEntities(root) }
+}
+
+private fun MutableList<EntityReference>.collectEntities(element: JsonElement) {
+    when (element) {
+        is JsonArray -> element.forEach { collectEntities(it) }
+        is JsonObject -> {
+            element.toReference()?.let(::add)
+            element.values.forEach { collectEntities(it) }
+        }
+        is JsonPrimitive -> Unit
+    }
+}
+
+// Character summaries carry a status and episode summaries a code; locations have no screen, so they're skipped.
+private fun JsonObject.toReference(): EntityReference? {
+    val id = (get("id") as? JsonPrimitive)?.intOrNull ?: return null
+    val name = (get("name") as? JsonPrimitive)?.contentOrNull ?: return null
+    val code = (get("code") as? JsonPrimitive)?.contentOrNull
+    return when {
+        "status" in this -> EntityReference.Character(id, name)
+        code != null -> EntityReference.Episode(id, name, code)
+        else -> null
+    }
+}
+
+/**
+ * The entities from [seen] that [answer] mentions, in order of first mention.
+ *
+ * Only entities that tools actually returned can be linked, so the model can't invent one.
+ * Characters match by full name, episodes by name or code. Longer names win over names inside them,
+ * and a name shared by different entities is skipped rather than linked to the wrong one.
+ */
+fun referencesIn(answer: String, seen: Collection<EntityReference>): List<EntityReference> {
+    val terms = seen.distinct()
+        .flatMap { reference -> reference.searchTerms().map { it.lowercase() to reference } }
+        .groupBy({ it.first }, { it.second })
+        .mapNotNull { (term, references) -> references.distinct().singleOrNull()?.let { term to it } }
+        .sortedByDescending { (term, _) -> term.length }
+
+    val text = answer.lowercase()
+    val taken = BooleanArray(text.length)
+    val firstMention = mutableMapOf<EntityReference, Int>()
+    for ((term, reference) in terms) {
+        var start = text.indexOf(term)
+        while (start >= 0) {
+            val end = start + term.length
+            if (text.isWordBoundary(start - 1) && text.isWordBoundary(end) && (start until end).none { taken[it] }) {
+                (start until end).forEach { taken[it] = true }
+                firstMention[reference] = minOf(start, firstMention[reference] ?: start)
+            }
+            start = text.indexOf(term, start + 1)
+        }
+    }
+    return firstMention.entries.sortedBy { it.value }.map { it.key }
+}
+
+private fun EntityReference.searchTerms(): List<String> = when (this) {
+    is EntityReference.Character -> listOf(name)
+    is EntityReference.Episode -> listOf(name, code)
+}.filter { it.isNotBlank() }
+
+private fun String.isWordBoundary(index: Int): Boolean = index !in indices || !this[index].isLetterOrDigit()

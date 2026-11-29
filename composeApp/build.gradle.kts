@@ -110,11 +110,11 @@ kotlin {
 }
 
 android {
-    namespace = "com.example.rickmortykmp"
+    namespace = "io.github.uzair332g.rickmorty"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "com.example.rickmortykmp"
+        applicationId = "io.github.uzair332g.rickmorty"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
@@ -158,13 +158,13 @@ roborazzi {
     @OptIn(ExperimentalRoborazziApi::class)
     generateComposePreviewDesktopTests {
         enable = true
-        packages = listOf("com.example.rickmortykmp.ui")
+        packages = listOf("io.github.uzair332g.rickmorty.ui")
         includePrivatePreviews = true
     }
     @OptIn(ExperimentalRoborazziApi::class)
     generateComposePreviewRobolectricTests {
         enable = true
-        packages = listOf("com.example.rickmortykmp.ui")
+        packages = listOf("io.github.uzair332g.rickmorty.ui")
         includePrivatePreviews = true
         robolectricConfig = mapOf(
             "sdk" to "[35]",
@@ -186,7 +186,7 @@ fun developmentKey(name: String): String =
     if (aiProxyUrl.isBlank()) localProperties.getProperty(name, "") else ""
 
 buildkonfig {
-    packageName = "com.example.rickmortykmp"
+    packageName = "io.github.uzair332g.rickmorty"
     defaultConfigs {
         buildConfigField(STRING, "GEMINI_API_KEY", developmentKey("GEMINI_API_KEY"))
         buildConfigField(STRING, "GROQ_API_KEY", developmentKey("GROQ_API_KEY"))
@@ -195,16 +195,16 @@ buildkonfig {
 }
 
 compose.resources {
-    packageOfResClass = "com.example.rickmortykmp.generated.resources"
+    packageOfResClass = "io.github.uzair332g.rickmorty.generated.resources"
 }
 
 compose.desktop {
     application {
-        mainClass = "com.example.rickmortykmp.MainKt"
+        mainClass = "io.github.uzair332g.rickmorty.MainKt"
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "com.example.rickmortykmp"
+            packageName = "io.github.uzair332g.rickmorty"
             packageVersion = "1.0.0"
         }
     }

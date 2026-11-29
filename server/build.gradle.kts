@@ -18,5 +18,5 @@ dependencies {
 }
 
 application {
-    mainClass.set("com.example.rickmortykmp.server.MainKt")
+    mainClass.set("io.github.uzair332g.rickmorty.server.MainKt")
 }
