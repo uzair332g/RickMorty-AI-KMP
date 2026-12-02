@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: App (Android, desktop, iOS)
+    # Only macOS can build and test iOS. The reference screenshots were recorded on macOS with
+    # Xcode 26, so this runner renders them the same way.
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Cache Kotlin/Native toolchain
+        uses: actions/cache@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+
+      # The verify tasks run the unit, UI and screenshot tests of each platform.
+      - name: Build and test
+        run: >
+          ./gradlew --continue
+          :composeApp:assembleDebug
+          :composeApp:verifyRoborazziDebug
+          :composeApp:testReleaseUnitTest
+          :composeApp:verifyRoborazziJvm
+          :composeApp:verifyRoborazziIosSimulatorArm64
+
+      - name: Upload test reports and screenshot diffs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-test-results
+          path: |
+            composeApp/build/reports/tests
+            composeApp/build/outputs/roborazzi
+
+  server:
+    name: AI proxy server
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Test
+        run: ./gradlew -p server test
