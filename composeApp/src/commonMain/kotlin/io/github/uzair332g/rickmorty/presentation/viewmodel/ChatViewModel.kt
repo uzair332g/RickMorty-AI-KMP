@@ -14,9 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class ChatViewModel(
-    private val assistant: AiAssistant
-) : ViewModel() {
+class ChatViewModel(private val assistant: AiAssistant) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ChatUiState())
     val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
@@ -48,10 +46,12 @@ class ChatViewModel(
             assistant.ask(text, history.toList()).collect { event ->
                 when (event) {
                     is AssistantEvent.ToolCalled -> _uiState.update { it.copy(currentTool = event.tool) }
+
                     is AssistantEvent.Answer -> {
                         history += ChatTurn(text, event.text)
                         finish(ChatMessage.Assistant(event.text, event.references))
                     }
+
                     is AssistantEvent.Failed -> finish(ChatMessage.Error(event.error, text))
                 }
             }

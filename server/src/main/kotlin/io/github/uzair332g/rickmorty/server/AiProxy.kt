@@ -51,7 +51,7 @@ private class Provider(val name: String, val url: String, val keyHeader: String,
 fun Application.aiProxy(
     config: ProxyConfig,
     client: HttpClient,
-    limits: UsageLimits = UsageLimits(config.callsPerClientPerDay, config.callsPerDay)
+    limits: UsageLimits = UsageLimits(config.callsPerClientPerDay, config.callsPerDay),
 ) {
     val http = client.config {
         install(HttpTimeout) { requestTimeoutMillis = PROVIDER_TIMEOUT_MILLIS }
@@ -82,7 +82,7 @@ private suspend fun Application.forward(
     http: HttpClient,
     provider: Provider,
     limits: UsageLimits,
-    body: ByteArray
+    body: ByteArray,
 ) {
     val key = provider.keyValue ?: return call.fail(HttpStatusCode.ServiceUnavailable)
     val forwardedFor = call.request.headers.getAll(HttpHeaders.XForwardedFor)?.joinToString(",")
@@ -113,9 +113,10 @@ private suspend fun Application.forward(
 
 // A rejected key is the server's problem, not the user's, so the app sees an outage and can switch provider.
 private fun statusForApp(status: HttpStatusCode, body: String): HttpStatusCode {
-    val keyRejected = status.value == 401 || status.value == 403 ||
-        (status.value == 400 && "API_KEY_INVALID" in body)
-    return if (keyRejected || status.value < 400) HttpStatusCode.BadGateway else status
+    val keyRejected = status == HttpStatusCode.Unauthorized || status == HttpStatusCode.Forbidden ||
+        (status == HttpStatusCode.BadRequest && "API_KEY_INVALID" in body)
+    val isError = status.value >= HttpStatusCode.BadRequest.value
+    return if (keyRejected || !isError) HttpStatusCode.BadGateway else status
 }
 
 private suspend fun ApplicationCall.bodyWithinLimit(): ByteArray? =
@@ -128,5 +129,5 @@ private fun modelIn(body: ByteArray): String? = runCatching {
 private suspend fun ApplicationCall.fail(status: HttpStatusCode) = respondText(
     """{"error":{"code":${status.value},"message":"${status.description}"}}""",
     ContentType.Application.Json,
-    status
+    status,
 )

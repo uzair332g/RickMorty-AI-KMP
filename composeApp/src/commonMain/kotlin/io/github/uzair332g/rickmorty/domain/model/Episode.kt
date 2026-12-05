@@ -6,6 +6,5 @@ data class Episode(
     val airDate: String,
     val episodeCode: String,
     val characters: List<String>,
-    val url: String
+    val url: String,
 )
-

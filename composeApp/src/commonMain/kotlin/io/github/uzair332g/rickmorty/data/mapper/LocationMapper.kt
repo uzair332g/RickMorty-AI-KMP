@@ -10,10 +10,10 @@ fun LocationDetailDto.toDomain(): LocationDetail = LocationDetail(
     name = name,
     type = type,
     dimension = dimension,
-    residents = residents
+    residents = residents,
 )
 
 fun LocationResponseDto.toDomain(): LocationPage = LocationPage(
     locations = results.map { it.toDomain() },
-    nextPage = info.nextPageNumber()
+    nextPage = info.nextPageNumber(),
 )

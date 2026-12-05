@@ -10,4 +10,3 @@ interface CharacterRepository {
     suspend fun getCharacters(ids: List<Int>): Result<List<Character>>
     suspend fun searchCharacters(filter: CharacterFilter, page: Int = 1): Result<CharacterPage>
 }
-

@@ -9,4 +9,3 @@ fun initKoin(appDeclaration: KoinAppDeclaration = {}) {
         modules(appModules())
     }
 }
-

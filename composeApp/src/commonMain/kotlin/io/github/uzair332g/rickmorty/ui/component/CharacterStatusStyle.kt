@@ -38,25 +38,21 @@ internal fun CharacterStatus.dotColor(): Color = when (this) {
 }
 
 @Composable
-internal fun StatusLabel(
-    status: CharacterStatus,
-    modifier: Modifier = Modifier,
-    text: String = status.label()
-) {
+internal fun StatusLabel(status: CharacterStatus, modifier: Modifier = Modifier, text: String = status.label()) {
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .background(status.dotColor(), CircleShape)
+                .background(status.dotColor(), CircleShape),
         )
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

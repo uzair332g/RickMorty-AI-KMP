@@ -29,8 +29,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -69,7 +69,8 @@ private object CharacterDetailDefaults {
 fun CharacterDetailScreen(
     characterId: Int,
     onNavigateBack: () -> Unit,
-    viewModel: CharacterDetailViewModel = koinViewModel()
+    modifier: Modifier = Modifier,
+    viewModel: CharacterDetailViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -80,7 +81,7 @@ fun CharacterDetailScreen(
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
                 title = {},
@@ -88,38 +89,36 @@ fun CharacterDetailScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(Res.string.content_description_back)
+                            contentDescription = stringResource(Res.string.content_description_back),
                         )
                     }
                 },
-                scrollBehavior = scrollBehavior
+                scrollBehavior = scrollBehavior,
             )
-        }
+        },
     ) { padding ->
         when (val state = uiState) {
             is UIState.Initial,
-            is UIState.Loading -> LoadingStateView(Modifier.padding(padding))
+            is UIState.Loading,
+            -> LoadingStateView(Modifier.padding(padding))
 
             is UIState.Success -> SuccessContent(
                 character = state.data,
-                modifier = Modifier.padding(padding)
+                modifier = Modifier.padding(padding),
             )
 
             is UIState.Error -> ErrorStateView(
                 title = stringResource(Res.string.error_unable_load_character),
                 message = state.message,
                 onRetry = { viewModel.retry(characterId) },
-                modifier = Modifier.padding(padding)
+                modifier = Modifier.padding(padding),
             )
         }
     }
 }
 
 @Composable
-private fun SuccessContent(
-    character: Character,
-    modifier: Modifier = Modifier
-) {
+private fun SuccessContent(character: Character, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -127,9 +126,9 @@ private fun SuccessContent(
             .padding(
                 start = MaterialTheme.spacing.extraLarge,
                 end = MaterialTheme.spacing.extraLarge,
-                bottom = MaterialTheme.spacing.section
+                bottom = MaterialTheme.spacing.section,
             ),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.section)
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.section),
     ) {
         CharacterHeader(character = character)
         CharacterInfoCard(character = character)
@@ -141,7 +140,7 @@ private fun CharacterHeader(character: Character, modifier: Modifier = Modifier)
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
         AsyncImage(
             model = character.image,
@@ -149,7 +148,7 @@ private fun CharacterHeader(character: Character, modifier: Modifier = Modifier)
             modifier = Modifier
                 .size(CharacterDetailDefaults.avatarSize)
                 .clip(CircleShape),
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Crop,
         )
         Text(
             text = character.name,
@@ -157,13 +156,13 @@ private fun CharacterHeader(character: Character, modifier: Modifier = Modifier)
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = MaterialTheme.spacing.medium)
+            modifier = Modifier.padding(top = MaterialTheme.spacing.medium),
         )
         Text(
             text = stringResource(Res.string.label_species_gender, character.species, character.gender),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
         )
         StatusLabel(status = character.status)
     }
@@ -177,7 +176,7 @@ private fun CharacterInfoCard(character: Character, modifier: Modifier = Modifie
         add(stringResource(Res.string.label_last_known_location) to character.location.displayName)
         add(
             stringResource(Res.string.label_appears_in) to
-                pluralStringResource(Res.plurals.episodes_count, character.episode.size, character.episode.size)
+                pluralStringResource(Res.plurals.episodes_count, character.episode.size, character.episode.size),
         )
     }
 
@@ -185,15 +184,15 @@ private fun CharacterInfoCard(character: Character, modifier: Modifier = Modifie
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        )
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
     ) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.extraLarge)) {
             rows.forEachIndexed { index, (label, value) ->
                 if (index > 0) {
                     HorizontalDivider(
                         modifier = Modifier.padding(vertical = MaterialTheme.spacing.large),
-                        color = MaterialTheme.colorScheme.outlineVariant
+                        color = MaterialTheme.colorScheme.outlineVariant,
                     )
                 }
                 InfoRow(label = label, value = value)
@@ -207,19 +206,19 @@ private fun InfoRow(label: String, value: String, modifier: Modifier = Modifier)
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             text = value,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
         )
     }
 }
@@ -239,8 +238,8 @@ internal fun CharacterDetailScreenPreview() {
                 origin = Location(name = "Earth (C-137)", url = ""),
                 location = Location(name = "Citadel of Ricks", url = ""),
                 image = "https://rickandmortyapi.com/api/character/avatar/1.jpeg",
-                episode = listOf("1", "2", "3")
-            )
+                episode = listOf("1", "2", "3"),
+            ),
         )
     }
 }

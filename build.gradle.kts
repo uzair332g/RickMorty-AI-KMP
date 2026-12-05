@@ -9,4 +9,32 @@ plugins {
     alias(libs.plugins.kotlinMultiplatform) apply false
     alias(libs.plugins.buildKonfig) apply false
     alias(libs.plugins.roborazzi) apply false
+    alias(libs.plugins.spotless)
+    alias(libs.plugins.detekt)
+}
+
+// Static analysis is set up once here and covers the app and the server (which is a separate build).
+// Rules for both tools are in .editorconfig and config/detekt/detekt.yml.
+val kotlinSources = listOf("composeApp/src", "server/src")
+
+spotless {
+    kotlin {
+        target(kotlinSources.map { "$it/**/*.kt" })
+        ktlint(libs.versions.ktlint.get())
+            .customRuleSets(listOf("io.nlopez.compose.rules:ktlint:${libs.versions.compose.rules.get()}"))
+            // Spotless only reads ktlint's own settings from .editorconfig, so the Compose rule settings go here.
+            // LocalAppSpacing provides the theme's spacing scale, like MaterialTheme's own CompositionLocals.
+            .editorConfigOverride(mapOf("compose_allowed_composition_locals" to "LocalAppSpacing"))
+    }
+    kotlinGradle {
+        target("*.gradle.kts", "composeApp/*.gradle.kts", "server/*.gradle.kts")
+        ktlint(libs.versions.ktlint.get())
+    }
+}
+
+detekt {
+    source.setFrom(kotlinSources)
+    config.setFrom("config/detekt/detekt.yml")
+    buildUponDefaultConfig = true
+    parallel = true
 }

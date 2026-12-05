@@ -7,17 +7,13 @@ import io.github.uzair332g.rickmorty.domain.model.Location
 
 private const val API = "https://rickandmortyapi.com/api"
 
-fun testEpisode(
-    id: Int = 1,
-    episodeCode: String = "S01E01",
-    characterIds: List<Int> = listOf(1, 2)
-) = Episode(
+fun testEpisode(id: Int = 1, episodeCode: String = "S01E01", characterIds: List<Int> = listOf(1, 2)) = Episode(
     id = id,
     name = "Episode $id",
     airDate = "December 2, 2013",
     episodeCode = episodeCode,
     characters = characterIds.map { "$API/character/$it" },
-    url = "$API/episode/$id"
+    url = "$API/episode/$id",
 )
 
 fun testCharacter(id: Int = 1) = Character(
@@ -30,5 +26,5 @@ fun testCharacter(id: Int = 1) = Character(
     origin = Location("Earth", ""),
     location = Location("Earth", ""),
     image = "$API/character/avatar/$id.jpeg",
-    episode = emptyList()
+    episode = emptyList(),
 )

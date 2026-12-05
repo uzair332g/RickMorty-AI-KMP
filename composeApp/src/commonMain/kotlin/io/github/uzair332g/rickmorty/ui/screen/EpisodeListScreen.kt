@@ -1,8 +1,8 @@
 package io.github.uzair332g.rickmorty.ui.screen
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,16 +15,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -34,24 +34,35 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import org.koin.compose.viewmodel.koinViewModel
 import io.github.uzair332g.rickmorty.domain.model.Episode
+import io.github.uzair332g.rickmorty.generated.resources.Res
+import io.github.uzair332g.rickmorty.generated.resources.app_title
+import io.github.uzair332g.rickmorty.generated.resources.chat_title
+import io.github.uzair332g.rickmorty.generated.resources.empty_no_episodes_found
+import io.github.uzair332g.rickmorty.generated.resources.episode_details_click_label
+import io.github.uzair332g.rickmorty.generated.resources.episodes_count
+import io.github.uzair332g.rickmorty.generated.resources.error_unable_load_episodes
+import io.github.uzair332g.rickmorty.generated.resources.footer_end_of_seasons
+import io.github.uzair332g.rickmorty.generated.resources.label_episodes_seasons
+import io.github.uzair332g.rickmorty.generated.resources.label_remaining_count
+import io.github.uzair332g.rickmorty.generated.resources.season_title
+import io.github.uzair332g.rickmorty.generated.resources.seasons_count
 import io.github.uzair332g.rickmorty.presentation.model.EpisodeListData
 import io.github.uzair332g.rickmorty.presentation.model.UIState
 import io.github.uzair332g.rickmorty.presentation.viewmodel.EpisodeListViewModel
@@ -65,18 +76,7 @@ import io.github.uzair332g.rickmorty.ui.theme.PreviewTheme
 import io.github.uzair332g.rickmorty.ui.theme.spacing
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import io.github.uzair332g.rickmorty.generated.resources.Res
-import io.github.uzair332g.rickmorty.generated.resources.app_title
-import io.github.uzair332g.rickmorty.generated.resources.chat_title
-import io.github.uzair332g.rickmorty.generated.resources.empty_no_episodes_found
-import io.github.uzair332g.rickmorty.generated.resources.episode_details_click_label
-import io.github.uzair332g.rickmorty.generated.resources.episodes_count
-import io.github.uzair332g.rickmorty.generated.resources.error_unable_load_episodes
-import io.github.uzair332g.rickmorty.generated.resources.footer_end_of_seasons
-import io.github.uzair332g.rickmorty.generated.resources.label_episodes_seasons
-import io.github.uzair332g.rickmorty.generated.resources.label_remaining_count
-import io.github.uzair332g.rickmorty.generated.resources.season_title
-import io.github.uzair332g.rickmorty.generated.resources.seasons_count
+import org.koin.compose.viewmodel.koinViewModel
 
 private object EpisodeListDefaults {
     val cardWidth = 188.dp
@@ -91,7 +91,7 @@ private object EpisodeListDefaults {
 fun EpisodeListScreen(
     onEpisodeClick: (Int) -> Unit,
     onAskClick: () -> Unit,
-    viewModel: EpisodeListViewModel = koinViewModel()
+    viewModel: EpisodeListViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -99,7 +99,7 @@ fun EpisodeListScreen(
         uiState = uiState,
         onEpisodeClick = onEpisodeClick,
         onAskClick = onAskClick,
-        onRetry = viewModel::refresh
+        onRetry = viewModel::refresh,
     )
 }
 
@@ -110,7 +110,7 @@ private fun EpisodeListScreenContent(
     onEpisodeClick: (Int) -> Unit,
     onAskClick: () -> Unit,
     onRetry: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
     val fabExpanded by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
@@ -125,10 +125,10 @@ private fun EpisodeListScreenContent(
                 contentColor = OnPortalGreen,
                 modifier = Modifier.semantics { contentDescription = askLabel },
                 icon = { Icon(imageVector = Icons.Filled.AutoAwesome, contentDescription = null) },
-                text = { Text(askLabel) }
+                text = { Text(askLabel) },
             )
         },
-        modifier = modifier
+        modifier = modifier,
     ) { padding ->
         val isRefreshing = (uiState as? UIState.Loading)?.isRefreshing == true
 
@@ -137,7 +137,7 @@ private fun EpisodeListScreenContent(
             onRefresh = onRetry,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(padding),
         ) {
             val episodesBySeason = (uiState as? UIState.Success)?.data?.episodesBySeason
             if (!episodesBySeason.isNullOrEmpty()) {
@@ -148,14 +148,17 @@ private fun EpisodeListScreenContent(
                     Box(modifier = Modifier.weight(1f)) {
                         when (uiState) {
                             is UIState.Initial,
-                            is UIState.Loading -> LoadingStateView()
+                            is UIState.Loading,
+                            -> LoadingStateView()
 
-                            is UIState.Success -> EmptyStateView(message = stringResource(Res.string.empty_no_episodes_found))
+                            is UIState.Success -> EmptyStateView(
+                                message = stringResource(Res.string.empty_no_episodes_found),
+                            )
 
                             is UIState.Error -> ErrorStateView(
                                 title = stringResource(Res.string.error_unable_load_episodes),
                                 message = uiState.message,
-                                onRetry = onRetry
+                                onRetry = onRetry,
                             )
                         }
                     }
@@ -172,12 +175,12 @@ private fun ListHeader(episodesBySeason: Map<Int, List<Episode>>?) {
         modifier = Modifier.padding(
             start = MaterialTheme.spacing.extraLarge,
             end = MaterialTheme.spacing.extraLarge,
-            top = MaterialTheme.spacing.section
-        )
+            top = MaterialTheme.spacing.section,
+        ),
     ) {
         Text(
             text = stringResource(Res.string.app_title),
-            style = MaterialTheme.typography.headlineLarge.copy(brush = titleBrush, fontWeight = FontWeight.Bold)
+            style = MaterialTheme.typography.headlineLarge.copy(brush = titleBrush, fontWeight = FontWeight.Bold),
         )
         if (episodesBySeason != null) {
             val episodeCount = episodesBySeason.values.sumOf { it.size }
@@ -186,10 +189,10 @@ private fun ListHeader(episodesBySeason: Map<Int, List<Episode>>?) {
                 text = stringResource(
                     Res.string.label_episodes_seasons,
                     pluralStringResource(Res.plurals.episodes_count, episodeCount, episodeCount),
-                    pluralStringResource(Res.plurals.seasons_count, seasonCount, seasonCount)
+                    pluralStringResource(Res.plurals.seasons_count, seasonCount, seasonCount),
                 ),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -200,13 +203,13 @@ private fun EpisodeList(
     episodesBySeason: Map<Int, List<Episode>>,
     listState: LazyListState,
     onEpisodeClick: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraLarge),
-        contentPadding = PaddingValues(bottom = EpisodeListDefaults.fabClearance)
+        contentPadding = PaddingValues(bottom = EpisodeListDefaults.fabClearance),
     ) {
         item(key = HEADER_KEY) { ListHeader(episodesBySeason) }
 
@@ -214,7 +217,7 @@ private fun EpisodeList(
             SeasonRow(
                 seasonNumber = season,
                 episodes = seasonEpisodes,
-                onEpisodeClick = onEpisodeClick
+                onEpisodeClick = onEpisodeClick,
             )
         }
 
@@ -226,7 +229,7 @@ private fun EpisodeList(
                     .padding(MaterialTheme.spacing.extraLarge),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -239,44 +242,44 @@ private fun SeasonRow(
     seasonNumber: Int,
     episodes: List<Episode>,
     onEpisodeClick: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
         // Season name with its episode count beside it.
         Row(
             modifier = Modifier.padding(
                 horizontal = MaterialTheme.spacing.extraLarge,
-                vertical = MaterialTheme.spacing.medium
+                vertical = MaterialTheme.spacing.medium,
             ),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
         ) {
             Text(
                 text = stringResource(Res.string.season_title, seasonNumber),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.alignByBaseline()
+                modifier = Modifier.alignByBaseline(),
             )
             Text(
                 text = pluralStringResource(
                     Res.plurals.episodes_count,
                     episodes.size,
-                    episodes.size
+                    episodes.size,
                 ),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.alignByBaseline()
+                modifier = Modifier.alignByBaseline(),
             )
         }
 
         LazyRow(
             contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.extraLarge),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
         ) {
             items(episodes) { episode ->
                 LandscapeEpisodeCard(
                     episode = episode,
-                    onClick = { onEpisodeClick(episode.id) }
+                    onClick = { onEpisodeClick(episode.id) },
                 )
             }
         }
@@ -284,29 +287,25 @@ private fun SeasonRow(
 }
 
 @Composable
-private fun LandscapeEpisodeCard(
-    episode: Episode,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+private fun LandscapeEpisodeCard(episode: Episode, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier
             .width(EpisodeListDefaults.cardWidth)
             .height(EpisodeListDefaults.cardHeight)
             .clickable(
                 onClickLabel = stringResource(Res.string.episode_details_click_label),
-                onClick = onClick
+                onClick = onClick,
             ),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        )
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(MaterialTheme.spacing.extraLarge),
-            verticalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
             EpisodeCharacterAvatars(characterUrls = episode.characters)
 
@@ -314,7 +313,7 @@ private fun LandscapeEpisodeCard(
                 Text(
                     text = episode.episodeCode,
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
                     text = episode.name,
@@ -322,12 +321,12 @@ private fun LandscapeEpisodeCard(
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = episode.airDate,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -335,10 +334,7 @@ private fun LandscapeEpisodeCard(
 }
 
 @Composable
-private fun EpisodeCharacterAvatars(
-    characterUrls: List<String>,
-    modifier: Modifier = Modifier
-) {
+private fun EpisodeCharacterAvatars(characterUrls: List<String>, modifier: Modifier = Modifier) {
     val maxVisibleAvatars = 3
     val avatarUrls = characterUrls.take(maxVisibleAvatars).mapNotNull(::toCharacterAvatarUrl)
 
@@ -347,7 +343,7 @@ private fun EpisodeCharacterAvatars(
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(-EpisodeListDefaults.avatarOverlap),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         avatarUrls.forEach { avatarUrl ->
             AsyncImage(
@@ -357,7 +353,7 @@ private fun EpisodeCharacterAvatars(
                     .size(EpisodeListDefaults.avatarSize)
                     .border(EpisodeListDefaults.avatarRing, MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
                     .clip(CircleShape),
-                contentScale = ContentScale.Crop
+                contentScale = ContentScale.Crop,
             )
         }
 
@@ -368,23 +364,22 @@ private fun EpisodeCharacterAvatars(
                 modifier = Modifier
                     .size(EpisodeListDefaults.avatarSize)
                     .border(EpisodeListDefaults.avatarRing, MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
             ) {
                 Text(
                     text = stringResource(Res.string.label_remaining_count, remaining),
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
     }
 }
 
-private fun toCharacterAvatarUrl(characterUrl: String): String? =
-    characterUrl
-        .substringAfterLast('/')
-        .toIntOrNull()
-        ?.let { "https://rickandmortyapi.com/api/character/avatar/$it.jpeg" }
+private fun toCharacterAvatarUrl(characterUrl: String): String? = characterUrl
+    .substringAfterLast('/')
+    .toIntOrNull()
+    ?.let { "https://rickandmortyapi.com/api/character/avatar/$it.jpeg" }
 
 @PreviewLightDark
 @Composable
@@ -397,9 +392,9 @@ internal fun EpisodeListScreenPreview() {
             "S01E01",
             listOf(
                 "https://rickandmortyapi.com/api/character/1",
-                "https://rickandmortyapi.com/api/character/2"
+                "https://rickandmortyapi.com/api/character/2",
             ),
-            ""
+            "",
         ),
         Episode(
             3,
@@ -408,27 +403,33 @@ internal fun EpisodeListScreenPreview() {
             "S01E03",
             listOf(
                 "https://rickandmortyapi.com/api/character/2",
-                "https://rickandmortyapi.com/api/character/1"
+                "https://rickandmortyapi.com/api/character/1",
             ),
-            ""
+            "",
         ),
-        Episode(4, "A Rickle in Time", "July 26, 2015", "S02E01",
+        Episode(
+            4,
+            "A Rickle in Time",
+            "July 26, 2015",
+            "S02E01",
             listOf(
-            "https://rickandmortyapi.com/api/character/1",
-            "https://rickandmortyapi.com/api/character/2",
-            "https://rickandmortyapi.com/api/character/3",
-            "https://rickandmortyapi.com/api/character/1",
-            "https://rickandmortyapi.com/api/character/1",
-            "https://rickandmortyapi.com/api/character/1",
-            "https://rickandmortyapi.com/api/character/1"
-        ), "")
+                "https://rickandmortyapi.com/api/character/1",
+                "https://rickandmortyapi.com/api/character/2",
+                "https://rickandmortyapi.com/api/character/3",
+                "https://rickandmortyapi.com/api/character/1",
+                "https://rickandmortyapi.com/api/character/1",
+                "https://rickandmortyapi.com/api/character/1",
+                "https://rickandmortyapi.com/api/character/1",
+            ),
+            "",
+        ),
     )
     PreviewTheme {
         EpisodeListScreenContent(
             uiState = UIState.Success(EpisodeListData(episodesBySeason = sampleEpisodes.groupBySeason())),
             onEpisodeClick = {},
             onAskClick = {},
-            onRetry = {}
+            onRetry = {},
         )
     }
 }

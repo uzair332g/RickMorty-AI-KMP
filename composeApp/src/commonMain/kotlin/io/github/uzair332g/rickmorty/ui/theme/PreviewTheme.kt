@@ -39,7 +39,7 @@ internal fun PreviewTheme(content: @Composable () -> Unit) {
                     else -> placeholder
                 }
                 AsyncImagePainter.State.Loading(painter)
-            }
+            },
         ) {
             Surface(color = MaterialTheme.colorScheme.background, content = content)
         }

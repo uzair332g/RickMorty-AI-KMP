@@ -35,22 +35,35 @@ class ChatViewModelTest {
     @Test
     fun sendShowsThinkingWithToolThenAnswer() = runTest {
         val rick = EntityReference.Character(1, "Rick Sanchez")
-        assistant.events = listOf(AssistantEvent.ToolCalled("search_characters"), AssistantEvent.Answer("Rick Sanchez is alive.", listOf(rick)))
+        assistant.events =
+            listOf(
+                AssistantEvent.ToolCalled("search_characters"),
+                AssistantEvent.Answer("Rick Sanchez is alive.", listOf(rick)),
+            )
         assistant.gate = CompletableDeferred()
         val viewModel = ChatViewModel(assistant)
 
         viewModel.send("  Is Rick alive?  ")
         runCurrent()
         assertEquals(
-            ChatUiState(listOf(ChatMessage.User("Is Rick alive?")), isThinking = true, currentTool = "search_characters"),
-            viewModel.uiState.value
+            ChatUiState(
+                listOf(ChatMessage.User("Is Rick alive?")),
+                isThinking = true,
+                currentTool = "search_characters",
+            ),
+            viewModel.uiState.value,
         )
 
         assistant.gate!!.complete(Unit)
         advanceUntilIdle()
         assertEquals(
-            ChatUiState(listOf(ChatMessage.User("Is Rick alive?"), ChatMessage.Assistant("Rick Sanchez is alive.", listOf(rick)))),
-            viewModel.uiState.value
+            ChatUiState(
+                listOf(
+                    ChatMessage.User("Is Rick alive?"),
+                    ChatMessage.Assistant("Rick Sanchez is alive.", listOf(rick)),
+                ),
+            ),
+            viewModel.uiState.value,
         )
     }
 
@@ -100,7 +113,7 @@ class ChatViewModelTest {
         assertEquals(listOf("Is Rick alive?", "Is Rick alive?"), assistant.requests.map { it.first })
         assertEquals(
             listOf(ChatMessage.User("Is Rick alive?"), ChatMessage.Assistant("Yes.")),
-            viewModel.uiState.value.messages
+            viewModel.uiState.value.messages,
         )
     }
 }

@@ -10,9 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class CharacterDetailViewModel(
-    private val getCharacterDetailUseCase: GetCharacterDetailUseCase
-) : ViewModel() {
+class CharacterDetailViewModel(private val getCharacterDetailUseCase: GetCharacterDetailUseCase) : ViewModel() {
 
     private val _uiState = MutableStateFlow<UIState<Character>>(UIState.Initial)
     val uiState: StateFlow<UIState<Character>> = _uiState.asStateFlow()
@@ -26,9 +24,9 @@ class CharacterDetailViewModel(
                 onFailure = { throwable ->
                     UIState.Error(
                         message = throwable.message ?: "Failed to load character",
-                        throwable = throwable
+                        throwable = throwable,
                     )
-                }
+                },
             )
         }
     }

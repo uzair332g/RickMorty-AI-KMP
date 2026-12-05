@@ -8,6 +8,5 @@ import io.github.uzair332g.rickmorty.domain.model.Episode
 data class EpisodeListData(
     val episodesBySeason: Map<Int, List<Episode>>,
     val hasMore: Boolean = false,
-    val isLoadingMore: Boolean = false
+    val isLoadingMore: Boolean = false,
 )
-

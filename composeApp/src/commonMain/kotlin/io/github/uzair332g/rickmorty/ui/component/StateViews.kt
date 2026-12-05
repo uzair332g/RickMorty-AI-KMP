@@ -47,11 +47,13 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.uzair332g.rickmorty.generated.resources.Res
-import io.github.uzair332g.rickmorty.generated.resources.*
+import io.github.uzair332g.rickmorty.generated.resources.button_try_again
+import io.github.uzair332g.rickmorty.generated.resources.content_description_loading
+import io.github.uzair332g.rickmorty.generated.resources.error_default_title
 import io.github.uzair332g.rickmorty.ui.theme.OnPortalGreen
 import io.github.uzair332g.rickmorty.ui.theme.PortalGreen
 import io.github.uzair332g.rickmorty.ui.theme.PreviewTheme
@@ -73,12 +75,12 @@ fun PortalLoader(modifier: Modifier = Modifier, size: Dp = PortalBadgeSize) {
     val rotation by transition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(PortalSpinMillis, easing = LinearEasing))
+        animationSpec = infiniteRepeatable(tween(PORTAL_SPIN_MILLIS, easing = LinearEasing)),
     )
     val glow by transition.animateFloat(
         initialValue = 0.7f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(PortalSpinMillis / 2), RepeatMode.Reverse)
+        animationSpec = infiniteRepeatable(tween(PORTAL_SPIN_MILLIS / 2), RepeatMode.Reverse),
     )
 
     Canvas(
@@ -87,12 +89,12 @@ fun PortalLoader(modifier: Modifier = Modifier, size: Dp = PortalBadgeSize) {
             .semantics {
                 contentDescription = label
                 progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
-            }
+            },
     ) {
         val radius = this.size.minDimension / 2
         drawCircle(
             brush = Brush.radialGradient(listOf(PortalGreen.copy(alpha = 0.35f * glow), Color.Transparent)),
-            radius = radius
+            radius = radius,
         )
 
         val stroke = radius * 0.08f
@@ -107,26 +109,21 @@ fun PortalLoader(modifier: Modifier = Modifier, size: Dp = PortalBadgeSize) {
 }
 
 @Composable
-fun ErrorStateView(
-    message: String,
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier,
-    title: String? = null
-) {
+fun ErrorStateView(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier, title: String? = null) {
     StateMessage(
         icon = Icons.Filled.CloudOff,
         title = title ?: stringResource(Res.string.error_default_title),
         message = message,
-        modifier = modifier
+        modifier = modifier,
     ) {
         Button(
             onClick = onRetry,
-            colors = ButtonDefaults.buttonColors(containerColor = PortalGreen, contentColor = OnPortalGreen)
+            colors = ButtonDefaults.buttonColors(containerColor = PortalGreen, contentColor = OnPortalGreen),
         ) {
             Icon(
                 imageVector = Icons.Filled.Refresh,
                 contentDescription = null,
-                modifier = Modifier.size(ButtonDefaults.IconSize)
+                modifier = Modifier.size(ButtonDefaults.IconSize),
             )
             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
             Text(stringResource(Res.string.button_try_again))
@@ -135,10 +132,7 @@ fun ErrorStateView(
 }
 
 @Composable
-fun EmptyStateView(
-    message: String,
-    modifier: Modifier = Modifier
-) {
+fun EmptyStateView(message: String, modifier: Modifier = Modifier) {
     StateMessage(icon = Icons.Filled.SearchOff, title = message, modifier = modifier)
 }
 
@@ -148,7 +142,7 @@ private fun StateMessage(
     title: String,
     modifier: Modifier = Modifier,
     message: String? = null,
-    action: (@Composable () -> Unit)? = null
+    action: (@Composable () -> Unit)? = null,
 ) {
     val brandBrush = Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, PortalGreen))
 
@@ -157,20 +151,20 @@ private fun StateMessage(
             .fillMaxSize()
             .padding(MaterialTheme.spacing.screen),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large, Alignment.CenterVertically),
     ) {
         PortalBadge(icon = icon, brush = brandBrush)
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall.copy(brush = brandBrush, fontWeight = FontWeight.Bold),
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
         )
         if (message != null) {
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
             )
         }
         if (action != null) {
@@ -188,38 +182,39 @@ private fun PortalBadge(icon: ImageVector, brush: Brush) {
             .size(PortalBadgeSize)
             .background(
                 Brush.radialGradient(listOf(PortalGreen.copy(alpha = 0.35f), Color.Transparent)),
-                CircleShape
+                CircleShape,
             )
             .padding(PortalBadgeGlow)
             .border(PortalBadgeRing, brush, CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = PortalGreen,
-            modifier = Modifier.size(PortalBadgeIconSize)
+            modifier = Modifier.size(PortalBadgeIconSize),
         )
     }
 }
 
+// The spread copies an array of a few colour stops, which is negligible.
+@Suppress("SpreadOperator")
 private fun DrawScope.drawComet(colors: List<Color>, radius: Float, stroke: Float, sweepAngle: Float) {
-    val tailStart = 10f
     val stops = buildList {
         add(0f to Color.Transparent)
-        add(tailStart / 360f to Color.Transparent)
+        add(COMET_TAIL_START_DEGREES / FULL_CIRCLE_DEGREES to Color.Transparent)
         colors.forEachIndexed { index, color ->
-            add((tailStart + sweepAngle * (index + 1) / colors.size) / 360f to color)
+            add((COMET_TAIL_START_DEGREES + sweepAngle * (index + 1) / colors.size) / FULL_CIRCLE_DEGREES to color)
         }
     }
     drawArc(
         brush = Brush.sweepGradient(*stops.toTypedArray()),
-        startAngle = tailStart,
+        startAngle = COMET_TAIL_START_DEGREES,
         sweepAngle = sweepAngle,
         useCenter = false,
         topLeft = Offset(center.x - radius, center.y - radius),
         size = Size(radius * 2, radius * 2),
-        style = Stroke(width = stroke, cap = StrokeCap.Round)
+        style = Stroke(width = stroke, cap = StrokeCap.Round),
     )
 }
 
@@ -227,7 +222,9 @@ private val PortalBadgeSize = 136.dp
 private val PortalBadgeGlow = 16.dp
 private val PortalBadgeRing = 3.dp
 private val PortalBadgeIconSize = 48.dp
-private const val PortalSpinMillis = 1400
+private const val PORTAL_SPIN_MILLIS = 1400
+private const val COMET_TAIL_START_DEGREES = 10f
+private const val FULL_CIRCLE_DEGREES = 360f
 
 @PreviewLightDark
 @Composable
@@ -243,7 +240,7 @@ internal fun ErrorStateViewPreview() {
     PreviewTheme {
         ErrorStateView(
             message = "Failed to load data.",
-            onRetry = {}
+            onRetry = {},
         )
     }
 }
@@ -253,7 +250,7 @@ internal fun ErrorStateViewPreview() {
 internal fun EmptyStateViewPreview() {
     PreviewTheme {
         EmptyStateView(
-            message = "No items found."
+            message = "No items found.",
         )
     }
 }

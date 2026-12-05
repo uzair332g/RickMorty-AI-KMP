@@ -14,6 +14,23 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    name: Static analysis (ktlint, Compose rules, Detekt)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Check formatting and code smells
+        run: ./gradlew spotlessCheck detekt
+
   app:
     name: App (Android, desktop, iOS)
     # Only macOS can build and test iOS. The reference screenshots were recorded on macOS with

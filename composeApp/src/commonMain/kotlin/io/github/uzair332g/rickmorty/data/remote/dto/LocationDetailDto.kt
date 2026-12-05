@@ -10,5 +10,5 @@ data class LocationDetailDto(
     val type: String,
     val dimension: String,
     val residents: List<String>,
-    val url: String
+    val url: String,
 )

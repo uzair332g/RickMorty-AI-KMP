@@ -38,9 +38,9 @@ class ChatScreenTest : UiTest() {
             text = "Alien Rick died in the pilot.",
             references = listOf(
                 EntityReference.Character(id = 15, name = "Alien Rick"),
-                EntityReference.Episode(id = 1, name = "Pilot", code = "S01E01")
-            )
-        )
+                EntityReference.Episode(id = 1, name = "Pilot", code = "S01E01"),
+            ),
+        ),
     )
     private val assistant = FakeAiAssistant().apply { events = answer }
 
@@ -54,7 +54,7 @@ class ChatScreenTest : UiTest() {
                 onNavigateBack = {},
                 onCharacterClick = { clickedCharacterId = it },
                 onEpisodeClick = { clickedEpisodeId = it },
-                viewModel = viewModel
+                viewModel = viewModel,
             )
         }
     }

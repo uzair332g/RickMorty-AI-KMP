@@ -32,20 +32,27 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import org.koin.compose.viewmodel.koinViewModel
 import coil3.compose.AsyncImage
 import io.github.uzair332g.rickmorty.domain.model.Character
 import io.github.uzair332g.rickmorty.domain.model.CharacterStatus
 import io.github.uzair332g.rickmorty.domain.model.Episode
 import io.github.uzair332g.rickmorty.domain.model.Location
+import io.github.uzair332g.rickmorty.generated.resources.Res
+import io.github.uzair332g.rickmorty.generated.resources.character_details_click_label
+import io.github.uzair332g.rickmorty.generated.resources.content_description_back
+import io.github.uzair332g.rickmorty.generated.resources.error_unable_load_episode
+import io.github.uzair332g.rickmorty.generated.resources.label_aired
+import io.github.uzair332g.rickmorty.generated.resources.label_species_gender
+import io.github.uzair332g.rickmorty.generated.resources.label_status_count
+import io.github.uzair332g.rickmorty.generated.resources.section_characters
 import io.github.uzair332g.rickmorty.presentation.model.EpisodeDetailData
 import io.github.uzair332g.rickmorty.presentation.model.UIState
 import io.github.uzair332g.rickmorty.presentation.viewmodel.EpisodeDetailViewModel
@@ -57,14 +64,7 @@ import io.github.uzair332g.rickmorty.ui.component.label
 import io.github.uzair332g.rickmorty.ui.theme.PreviewTheme
 import io.github.uzair332g.rickmorty.ui.theme.spacing
 import org.jetbrains.compose.resources.stringResource
-import io.github.uzair332g.rickmorty.generated.resources.Res
-import io.github.uzair332g.rickmorty.generated.resources.character_details_click_label
-import io.github.uzair332g.rickmorty.generated.resources.content_description_back
-import io.github.uzair332g.rickmorty.generated.resources.error_unable_load_episode
-import io.github.uzair332g.rickmorty.generated.resources.label_aired
-import io.github.uzair332g.rickmorty.generated.resources.label_species_gender
-import io.github.uzair332g.rickmorty.generated.resources.label_status_count
-import io.github.uzair332g.rickmorty.generated.resources.section_characters
+import org.koin.compose.viewmodel.koinViewModel
 
 private object EpisodeDetailDefaults {
     val characterLoadingHeight = 120.dp
@@ -77,9 +77,9 @@ private object EpisodeDetailDefaults {
 fun EpisodeDetailScreen(
     episodeId: Int,
     onNavigateBack: () -> Unit,
-    onNavigateToEpisode: (Int) -> Unit,
     onCharacterClick: (Int) -> Unit,
-    viewModel: EpisodeDetailViewModel = koinViewModel()
+    modifier: Modifier = Modifier,
+    viewModel: EpisodeDetailViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -90,7 +90,7 @@ fun EpisodeDetailScreen(
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
                 title = {},
@@ -98,41 +98,37 @@ fun EpisodeDetailScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(Res.string.content_description_back)
+                            contentDescription = stringResource(Res.string.content_description_back),
                         )
                     }
                 },
-                scrollBehavior = scrollBehavior
+                scrollBehavior = scrollBehavior,
             )
-        }
+        },
     ) { padding ->
         when (val state = uiState) {
             is UIState.Initial,
-            is UIState.Loading -> LoadingStateView(Modifier.padding(padding))
+            is UIState.Loading,
+            -> LoadingStateView(Modifier.padding(padding))
 
             is UIState.Success -> SuccessContent(
                 data = state.data,
                 onCharacterClick = onCharacterClick,
-                modifier = Modifier.padding(padding)
+                modifier = Modifier.padding(padding),
             )
 
             is UIState.Error -> ErrorStateView(
                 title = stringResource(Res.string.error_unable_load_episode),
                 message = state.message,
                 onRetry = { viewModel.retry(episodeId) },
-                modifier = Modifier.padding(padding)
+                modifier = Modifier.padding(padding),
             )
         }
     }
 }
 
-
 @Composable
-private fun SuccessContent(
-    data: EpisodeDetailData,
-    onCharacterClick: (Int) -> Unit,
-    modifier: Modifier = Modifier
-) {
+private fun SuccessContent(data: EpisodeDetailData, onCharacterClick: (Int) -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -140,9 +136,9 @@ private fun SuccessContent(
             .padding(
                 start = MaterialTheme.spacing.extraLarge,
                 end = MaterialTheme.spacing.extraLarge,
-                bottom = MaterialTheme.spacing.section
+                bottom = MaterialTheme.spacing.section,
             ),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.section)
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.section),
     ) {
         EpisodeHeader(episode = data.episode)
         CharactersSection(
@@ -150,7 +146,7 @@ private fun SuccessContent(
             characters = data.characters,
             isLoading = data.isLoadingCharacters,
             error = data.charactersError,
-            onCharacterClick = onCharacterClick
+            onCharacterClick = onCharacterClick,
         )
     }
 }
@@ -159,23 +155,23 @@ private fun SuccessContent(
 private fun EpisodeHeader(episode: Episode, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
     ) {
         Text(
             text = episode.episodeCode,
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             text = episode.name,
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
             text = stringResource(Res.string.label_aired, episode.airDate),
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -187,26 +183,25 @@ private fun CharactersSection(
     isLoading: Boolean,
     error: String?,
     onCharacterClick: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
     ) {
-
         Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
             Text(
                 text = stringResource(Res.string.section_characters),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.alignByBaseline()
+                modifier = Modifier.alignByBaseline(),
             )
             Text(
                 text = "$characterCount",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.alignByBaseline()
+                modifier = Modifier.alignByBaseline(),
             )
         }
 
@@ -219,7 +214,7 @@ private fun CharactersSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(EpisodeDetailDefaults.characterLoadingHeight),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) { PortalLoader(size = EpisodeDetailDefaults.characterLoaderSize) }
 
             error != null -> Text(
@@ -229,12 +224,12 @@ private fun CharactersSection(
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = MaterialTheme.spacing.extraLarge)
+                    .padding(vertical = MaterialTheme.spacing.extraLarge),
             )
 
             characters != null -> CharacterGrid(
                 characters = characters,
-                onCharacterClick = onCharacterClick
+                onCharacterClick = onCharacterClick,
             )
         }
     }
@@ -244,14 +239,14 @@ private fun CharactersSection(
 private fun CharacterStatusSummary(characters: List<Character>, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraLarge)
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraLarge),
     ) {
         CharacterStatus.entries.forEach { status ->
             val count = characters.count { it.status == status }
             if (count > 0) {
                 StatusLabel(
                     status = status,
-                    text = stringResource(Res.string.label_status_count, status.label(), count)
+                    text = stringResource(Res.string.label_status_count, status.label(), count),
                 )
             }
         }
@@ -259,25 +254,21 @@ private fun CharacterStatusSummary(characters: List<Character>, modifier: Modifi
 }
 
 @Composable
-private fun CharacterGrid(
-    characters: List<Character>,
-    onCharacterClick: (Int) -> Unit,
-    modifier: Modifier = Modifier
-) {
+private fun CharacterGrid(characters: List<Character>, onCharacterClick: (Int) -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
     ) {
         characters.chunked(2).forEach { rowCharacters ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
             ) {
                 rowCharacters.forEach { character ->
                     CharacterCard(
                         character = character,
                         onClick = { onCharacterClick(character.id) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
                 }
                 if (rowCharacters.size == 1) {
@@ -289,29 +280,25 @@ private fun CharacterGrid(
 }
 
 @Composable
-private fun CharacterCard(
-    character: Character,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+private fun CharacterCard(character: Character, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier
             .fillMaxWidth()
             .clickable(
                 onClickLabel = stringResource(Res.string.character_details_click_label),
-                onClick = onClick
+                onClick = onClick,
             ),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        )
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(MaterialTheme.spacing.extraLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
         ) {
             AsyncImage(
                 model = character.image,
@@ -319,7 +306,7 @@ private fun CharacterCard(
                 modifier = Modifier
                     .size(EpisodeDetailDefaults.characterAvatarSize)
                     .clip(CircleShape),
-                contentScale = ContentScale.Crop
+                contentScale = ContentScale.Crop,
             )
             Text(
                 text = character.name,
@@ -328,19 +315,19 @@ private fun CharacterCard(
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = stringResource(
                     Res.string.label_species_gender,
                     character.species,
-                    character.gender
+                    character.gender,
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
             StatusLabel(status = character.status)
         }
@@ -356,7 +343,7 @@ internal fun EpisodeDetailScreenPreview() {
         airDate = "December 2, 2013",
         episodeCode = "S01E01",
         characters = listOf("1", "2", "3", "4"),
-        url = ""
+        url = "",
     )
 
     val sampleCharacters = listOf(
@@ -370,7 +357,7 @@ internal fun EpisodeDetailScreenPreview() {
             origin = Location(name = "origin", url = ""),
             location = Location(name = "Location", url = ""),
             image = "https://rickandmortyapi.com/api/character/avatar/1.jpeg",
-            episode = emptyList()
+            episode = emptyList(),
         ),
         Character(
             id = 2,
@@ -382,7 +369,7 @@ internal fun EpisodeDetailScreenPreview() {
             origin = Location(name = "origin", url = ""),
             location = Location(name = "Location", url = ""),
             image = "https://rickandmortyapi.com/api/character/avatar/2.jpeg",
-            episode = emptyList()
+            episode = emptyList(),
         ),
         Character(
             id = 3,
@@ -394,8 +381,8 @@ internal fun EpisodeDetailScreenPreview() {
             origin = Location(name = "origin", url = ""),
             location = Location(name = "Location", url = ""),
             image = "https://rickandmortyapi.com/api/character/avatar/3.jpeg",
-            episode = emptyList()
-        )
+            episode = emptyList(),
+        ),
 
     )
 
@@ -405,9 +392,9 @@ internal fun EpisodeDetailScreenPreview() {
                 episode = sampleEpisode,
                 characters = sampleCharacters,
                 isLoadingCharacters = false,
-                charactersError = null
+                charactersError = null,
             ),
-            onCharacterClick = {}
+            onCharacterClick = {},
         )
     }
 }

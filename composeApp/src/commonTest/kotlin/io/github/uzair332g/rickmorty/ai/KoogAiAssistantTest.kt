@@ -28,7 +28,7 @@ class KoogAiAssistantTest {
         GetCharacterDetailUseCase(characterRepository),
         GetCharactersByIdsUseCase(characterRepository),
         SearchLocationsUseCase(FakeLocationRepository()),
-        SearchEpisodesUseCase(FakeEpisodeRepository())
+        SearchEpisodesUseCase(FakeEpisodeRepository()),
     )
 
     private val testModel = LLModel(LLMProvider.Google, "test-model", listOf(LLMCapability.Tools))
@@ -37,7 +37,8 @@ class KoogAiAssistantTest {
     fun askRunsToolCalledByModelThenEmitsAnswer() = runTest {
         characterRepository.searchResult = Result.success(CharacterPage(listOf(testCharacter(1)), nextPage = null))
         val executor = getMockExecutor {
-            mockLLMToolCall(SearchCharactersTool(tools), SearchCharactersTool.Args(status = "dead")) onRequestEquals "Who is dead?"
+            mockLLMToolCall(SearchCharactersTool(tools), SearchCharactersTool.Args(status = "dead")) onRequestEquals
+                "Who is dead?"
             mockLLMAnswer("Character 1 is dead.") onRequestContains "\"name\":\"Character 1\""
         }
         val assistant = KoogAiAssistant(executor, testModel, multiverseToolRegistry(tools))
@@ -47,9 +48,9 @@ class KoogAiAssistantTest {
         assertEquals(
             listOf(
                 AssistantEvent.ToolCalled("search_characters"),
-                AssistantEvent.Answer("Character 1 is dead.", listOf(EntityReference.Character(1, "Character 1")))
+                AssistantEvent.Answer("Character 1 is dead.", listOf(EntityReference.Character(1, "Character 1"))),
             ),
-            events
+            events,
         )
         assertEquals(CharacterStatus.Dead, characterRepository.searchRequests.single().first.status)
     }

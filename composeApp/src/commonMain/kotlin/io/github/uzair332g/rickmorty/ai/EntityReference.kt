@@ -26,10 +26,12 @@ internal fun entitiesInToolResult(result: String): List<EntityReference> {
 private fun MutableList<EntityReference>.collectEntities(element: JsonElement) {
     when (element) {
         is JsonArray -> element.forEach { collectEntities(it) }
+
         is JsonObject -> {
             element.toReference()?.let(::add)
             element.values.forEach { collectEntities(it) }
         }
+
         is JsonPrimitive -> Unit
     }
 }
@@ -64,17 +66,25 @@ fun referencesIn(answer: String, seen: Collection<EntityReference>): List<Entity
     val taken = BooleanArray(text.length)
     val firstMention = mutableMapOf<EntityReference, Int>()
     for ((term, reference) in terms) {
-        var start = text.indexOf(term)
-        while (start >= 0) {
-            val end = start + term.length
-            if (text.isWordBoundary(start - 1) && text.isWordBoundary(end) && (start until end).none { taken[it] }) {
-                (start until end).forEach { taken[it] = true }
-                firstMention[reference] = minOf(start, firstMention[reference] ?: start)
-            }
-            start = text.indexOf(term, start + 1)
-        }
+        val first = text.claimMatches(term, taken).minOrNull() ?: continue
+        firstMention[reference] = minOf(first, firstMention[reference] ?: first)
     }
     return firstMention.entries.sortedBy { it.value }.map { it.key }
+}
+
+// Start indexes of whole-word matches of [term] that don't overlap text already linked. Marks them as taken.
+private fun String.claimMatches(term: String, taken: BooleanArray): List<Int> {
+    val starts = mutableListOf<Int>()
+    var start = indexOf(term)
+    while (start >= 0) {
+        val end = start + term.length
+        if (isWordBoundary(start - 1) && isWordBoundary(end) && (start until end).none { taken[it] }) {
+            for (index in start until end) taken[index] = true
+            starts += start
+        }
+        start = indexOf(term, start + 1)
+    }
+    return starts
 }
 
 private fun EntityReference.searchTerms(): List<String> = when (this) {

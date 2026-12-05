@@ -29,6 +29,11 @@ composable-preview-scanner = "0.11.1"
 junit = "4.13.2"
 # androidx Compose version that Compose Multiplatform 1.10 maps to on Android.
 androidx-compose-ui-test = "1.10.5"
+# Static analysis: ktlint (formatting + Compose rules) through Spotless, and Detekt (code smells).
+spotless = "8.12.0"
+ktlint = "1.8.0"
+compose-rules = "0.6.10"
+detekt = "1.23.8"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
@@ -89,3 +94,5 @@ kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref =
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 buildKonfig = { id = "com.codingfeline.buildkonfig", version.ref = "buildkonfig" }
 roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }

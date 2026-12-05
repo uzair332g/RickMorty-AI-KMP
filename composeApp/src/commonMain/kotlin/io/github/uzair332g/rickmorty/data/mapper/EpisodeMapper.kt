@@ -8,12 +8,12 @@ import io.github.uzair332g.rickmorty.domain.model.EpisodeResponse
 fun EpisodeDto.toDomain(): Episode = Episode(
     id = id,
     name = name,
-    airDate = air_date,
+    airDate = airDate,
     episodeCode = episode,
     characters = characters,
-    url = url
+    url = url,
 )
 
 fun EpisodeResponseDto.toDomain(): EpisodeResponse = EpisodeResponse(
-    episodes = results.map { it.toDomain() }
+    episodes = results.map { it.toDomain() },
 )

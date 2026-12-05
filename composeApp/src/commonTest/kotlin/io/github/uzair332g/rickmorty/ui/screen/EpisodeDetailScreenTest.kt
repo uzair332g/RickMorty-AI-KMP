@@ -40,14 +40,14 @@ class EpisodeDetailScreenTest : UiTest() {
     private var backClicks = 0
 
     private fun ComposeUiTest.showScreen() {
-        val viewModel = EpisodeDetailViewModel(GetEpisodeDetailUseCase(episodes), GetEpisodeCharactersUseCase(characters))
+        val viewModel =
+            EpisodeDetailViewModel(GetEpisodeDetailUseCase(episodes), GetEpisodeCharactersUseCase(characters))
         setAppContent {
             EpisodeDetailScreen(
                 episodeId = 1,
                 onNavigateBack = { backClicks++ },
-                onNavigateToEpisode = {},
                 onCharacterClick = { clickedCharacterId = it },
-                viewModel = viewModel
+                viewModel = viewModel,
             )
         }
     }
@@ -59,7 +59,9 @@ class EpisodeDetailScreenTest : UiTest() {
         onNodeWithText("S01E01").assertIsDisplayed()
         onNodeWithText("Episode 1").assertIsDisplayed()
         onNodeWithText(getString(Res.string.label_aired, "December 2, 2013")).assertIsDisplayed()
-        onNodeWithText(getString(Res.string.label_status_count, getString(Res.string.status_alive), 2)).assertIsDisplayed()
+        onNodeWithText(
+            getString(Res.string.label_status_count, getString(Res.string.status_alive), 2),
+        ).assertIsDisplayed()
         onNodeWithText("Character 1").assertIsDisplayed()
         onNodeWithText("Character 2").assertIsDisplayed()
     }

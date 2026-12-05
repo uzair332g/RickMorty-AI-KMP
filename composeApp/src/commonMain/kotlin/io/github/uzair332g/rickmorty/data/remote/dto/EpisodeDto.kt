@@ -1,15 +1,15 @@
 package io.github.uzair332g.rickmorty.data.remote.dto
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-//JSON representation of episode from api
+// JSON representation of an episode from the API.
 @Serializable
 data class EpisodeDto(
     val id: Int,
     val name: String,
-    val air_date: String,
+    @SerialName("air_date") val airDate: String,
     val episode: String,
     val characters: List<String>,
-    val url: String
+    val url: String,
 )
-

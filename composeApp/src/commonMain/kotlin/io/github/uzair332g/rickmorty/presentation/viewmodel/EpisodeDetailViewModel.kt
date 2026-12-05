@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 
 class EpisodeDetailViewModel(
     private val getEpisodeDetailUseCase: GetEpisodeDetailUseCase,
-    private val getEpisodeCharactersUseCase: GetEpisodeCharactersUseCase
+    private val getEpisodeCharactersUseCase: GetEpisodeCharactersUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<UIState<EpisodeDetailData>>(UIState.Initial)
@@ -26,7 +26,7 @@ class EpisodeDetailViewModel(
             getEpisodeDetailUseCase(episodeId).fold(
                 onSuccess = { episode ->
                     _uiState.value = UIState.Success(
-                        EpisodeDetailData(episode = episode, isLoadingCharacters = true)
+                        EpisodeDetailData(episode = episode, isLoadingCharacters = true),
                     )
 
                     getEpisodeCharactersUseCase(episode.characters).fold(
@@ -36,8 +36,8 @@ class EpisodeDetailViewModel(
                             _uiState.value = UIState.Success(
                                 current.data.copy(
                                     characters = characters,
-                                    isLoadingCharacters = false
-                                )
+                                    isLoadingCharacters = false,
+                                ),
                             )
                         },
                         onFailure = { throwable ->
@@ -46,18 +46,18 @@ class EpisodeDetailViewModel(
                             _uiState.value = UIState.Success(
                                 current.data.copy(
                                     isLoadingCharacters = false,
-                                    charactersError = throwable.message ?: "Failed to load characters"
-                                )
+                                    charactersError = throwable.message ?: "Failed to load characters",
+                                ),
                             )
-                        }
+                        },
                     )
                 },
                 onFailure = { throwable ->
                     _uiState.value = UIState.Error(
                         message = throwable.message ?: "Failed to load episode",
-                        throwable = throwable
+                        throwable = throwable,
                     )
-                }
+                },
             )
         }
     }

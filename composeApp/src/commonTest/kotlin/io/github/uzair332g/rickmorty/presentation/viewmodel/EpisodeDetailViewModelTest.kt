@@ -39,7 +39,7 @@ class EpisodeDetailViewModelTest {
 
     private fun createViewModel() = EpisodeDetailViewModel(
         GetEpisodeDetailUseCase(episodeRepository),
-        GetEpisodeCharactersUseCase(characterRepository)
+        GetEpisodeCharactersUseCase(characterRepository),
     )
 
     @Test
@@ -60,14 +60,14 @@ class EpisodeDetailViewModelTest {
         runCurrent()
         assertEquals(
             UIState.Success(EpisodeDetailData(episode = episode, isLoadingCharacters = true)),
-            viewModel.uiState.value
+            viewModel.uiState.value,
         )
 
         characterRepository.gate!!.complete(Unit)
         advanceUntilIdle()
         assertEquals(
             UIState.Success(EpisodeDetailData(episode = episode, characters = characters)),
-            viewModel.uiState.value
+            viewModel.uiState.value,
         )
         assertEquals(listOf(7), episodeRepository.requestedEpisodeIds)
         assertEquals(listOf(listOf(1, 2)), characterRepository.requestedIdLists)

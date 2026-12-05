@@ -34,7 +34,7 @@ class DefaultLocationRepositoryTest {
                       }]
                     }
                 """.trimIndent(),
-                headers = headersOf(HttpHeaders.ContentType, "application/json")
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
             )
         }
         val repository = DefaultLocationRepository(RickAndMortyApi(mockHttpClient(engine)))
@@ -51,9 +51,9 @@ class DefaultLocationRepositoryTest {
                 name = "Earth (C-137)",
                 type = "Planet",
                 dimension = "Dimension C-137",
-                residents = listOf("https://rickandmortyapi.com/api/character/38")
+                residents = listOf("https://rickandmortyapi.com/api/character/38"),
             ),
-            page.locations.single()
+            page.locations.single(),
         )
         assertEquals(2, page.nextPage)
     }

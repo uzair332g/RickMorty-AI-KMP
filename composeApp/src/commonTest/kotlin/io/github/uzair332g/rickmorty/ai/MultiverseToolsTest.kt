@@ -37,7 +37,7 @@ class MultiverseToolsTest {
         GetCharacterDetailUseCase(repository),
         GetCharactersByIdsUseCase(repository),
         SearchLocationsUseCase(locationRepository),
-        SearchEpisodesUseCase(episodeRepository)
+        SearchEpisodesUseCase(episodeRepository),
     )
 
     @Test
@@ -46,7 +46,10 @@ class MultiverseToolsTest {
 
         val result = Json.parseToJsonElement(tools.searchCharacters(name = "rick", status = "DEAD")).jsonObject
 
-        assertEquals(CharacterFilter(name = "rick", status = CharacterStatus.Dead), repository.searchRequests.single().first)
+        assertEquals(
+            CharacterFilter(name = "rick", status = CharacterStatus.Dead),
+            repository.searchRequests.single().first,
+        )
         val characters = result.getValue("characters").jsonArray
         assertEquals(20, characters.size)
         assertEquals(1, characters.first().jsonObject.getValue("id").jsonPrimitive.int)
@@ -81,12 +84,12 @@ class MultiverseToolsTest {
                         dimension = "Dimension C-137",
                         residents = listOf(
                             "https://rickandmortyapi.com/api/character/38",
-                            "https://rickandmortyapi.com/api/character/45"
-                        )
-                    )
+                            "https://rickandmortyapi.com/api/character/45",
+                        ),
+                    ),
                 ),
-                nextPage = null
-            )
+                nextPage = null,
+            ),
         )
 
         val result = Json.parseToJsonElement(tools.searchLocations(name = "earth")).jsonObject
@@ -99,7 +102,8 @@ class MultiverseToolsTest {
 
     @Test
     fun searchEpisodesByCodeReturnsCharacterIds() = runTest {
-        episodeRepository.searchResult = Result.success(listOf(testEpisode(id = 12, episodeCode = "S02E01", characterIds = listOf(1, 2))))
+        episodeRepository.searchResult =
+            Result.success(listOf(testEpisode(id = 12, episodeCode = "S02E01", characterIds = listOf(1, 2))))
 
         val result = Json.parseToJsonElement(tools.searchEpisodes(code = "S02")).jsonObject
 
@@ -114,11 +118,11 @@ class MultiverseToolsTest {
         episodeRepository.searchResult = Result.success(
             listOf(
                 testEpisode(id = 12, episodeCode = "S02E01", characterIds = listOf(1, 2)),
-                testEpisode(id = 13, episodeCode = "S02E02", characterIds = listOf(2, 3))
-            )
+                testEpisode(id = 13, episodeCode = "S02E02", characterIds = listOf(2, 3)),
+            ),
         )
         repository.charactersResult = Result.success(
-            listOf(testCharacter(1), testCharacter(2).copy(status = CharacterStatus.Dead), testCharacter(3))
+            listOf(testCharacter(1), testCharacter(2).copy(status = CharacterStatus.Dead), testCharacter(3)),
         )
 
         val result = Json.parseToJsonElement(tools.getCharactersInSeason("s02", status = "dead")).jsonObject

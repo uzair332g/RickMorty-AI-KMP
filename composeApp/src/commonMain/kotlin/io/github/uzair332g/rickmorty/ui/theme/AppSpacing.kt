@@ -18,7 +18,7 @@ data class AppSpacing(
     val extraLarge: Dp = 16.dp,
     val extraExtraLarge: Dp = 20.dp,
     val section: Dp = 24.dp,
-    val screen: Dp = 32.dp
+    val screen: Dp = 32.dp,
 )
 
 internal val defaultSpacing = AppSpacing()

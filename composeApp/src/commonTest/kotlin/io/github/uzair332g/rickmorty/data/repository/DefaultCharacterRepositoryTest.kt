@@ -25,12 +25,15 @@ class DefaultCharacterRepositoryTest {
             val path = request.url.encodedPath
             requestedPaths += path
             val ids = path.substringAfterLast("/").split(",").map { it.toInt() }
-            val body = if (ids.size == 1) characterJson(ids.single())
-            else ids.joinToString(",", "[", "]") { characterJson(it) }
+            val body = if (ids.size == 1) {
+                characterJson(ids.single())
+            } else {
+                ids.joinToString(",", "[", "]") { characterJson(it) }
+            }
             respond(
                 content = body,
                 status = HttpStatusCode.OK,
-                headers = headersOf(HttpHeaders.ContentType, "application/json")
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
             )
         }
         return DefaultCharacterRepository(RickAndMortyApi(mockHttpClient(engine)))
@@ -74,14 +77,14 @@ class DefaultCharacterRepositoryTest {
                       "results": [${characterJson(8)}]
                     }
                 """.trimIndent(),
-                headers = headersOf(HttpHeaders.ContentType, "application/json")
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
             )
         }
         val repository = DefaultCharacterRepository(RickAndMortyApi(mockHttpClient(engine)))
 
         val page = repository.searchCharacters(
             CharacterFilter(name = " ", status = CharacterStatus.Dead, species = "Human"),
-            page = 2
+            page = 2,
         ).getOrThrow()
 
         val params = requestedUrl!!.parameters

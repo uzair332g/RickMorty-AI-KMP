@@ -35,7 +35,7 @@ class FallbackAiAssistant(private val assistants: List<AiAssistant>) : AiAssista
         val SWITCH_ON = setOf(
             AssistantError.QuotaExceeded,
             AssistantError.ServiceUnavailable,
-            AssistantError.Timeout
+            AssistantError.Timeout,
         )
     }
 }

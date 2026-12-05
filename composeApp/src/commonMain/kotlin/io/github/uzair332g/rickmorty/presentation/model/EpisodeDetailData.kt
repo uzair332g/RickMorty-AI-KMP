@@ -10,6 +10,5 @@ data class EpisodeDetailData(
     val episode: Episode,
     val characters: List<Character>? = null,
     val isLoadingCharacters: Boolean = false,
-    val charactersError: String? = null
+    val charactersError: String? = null,
 )
-

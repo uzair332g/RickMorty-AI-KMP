@@ -6,7 +6,7 @@ import io.github.uzair332g.rickmorty.ai.EntityReference
 data class ChatUiState(
     val messages: List<ChatMessage> = emptyList(),
     val isThinking: Boolean = false,
-    val currentTool: String? = null
+    val currentTool: String? = null,
 )
 
 sealed interface ChatMessage {

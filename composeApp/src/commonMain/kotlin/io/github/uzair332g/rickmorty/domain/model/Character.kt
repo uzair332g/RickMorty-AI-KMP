@@ -10,6 +10,5 @@ data class Character(
     val origin: Location,
     val location: Location,
     val image: String,
-    val episode: List<String>
+    val episode: List<String>,
 )
-

@@ -10,7 +10,7 @@ import io.github.uzair332g.rickmorty.domain.model.Location
 
 fun LocationDto.toDomain(): Location = Location(
     name = name,
-    url = url
+    url = url,
 )
 
 fun CharacterDto.toDomain(): Character = Character(
@@ -23,11 +23,10 @@ fun CharacterDto.toDomain(): Character = Character(
     origin = origin.toDomain(),
     location = location.toDomain(),
     image = image,
-    episode = episode
+    episode = episode,
 )
 
 fun CharacterResponseDto.toDomain(): CharacterPage = CharacterPage(
     characters = results.map { it.toDomain() },
-    nextPage = info.nextPageNumber()
+    nextPage = info.nextPageNumber(),
 )
-

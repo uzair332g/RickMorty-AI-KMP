@@ -33,7 +33,7 @@ class FallbackAiAssistantTest {
             assertEquals(
                 listOf(AssistantEvent.ToolCalled("get_character"), answer),
                 assistant.ask("Is Rick alive?", history).toList(),
-                "$error"
+                "$error",
             )
             assertEquals("Is Rick alive?" to history, second.requests.last())
         }
@@ -57,7 +57,7 @@ class FallbackAiAssistantTest {
 
         assertEquals(
             listOf<AssistantEvent>(AssistantEvent.Failed(AssistantError.Timeout)),
-            assistant.ask("Hi").toList()
+            assistant.ask("Hi").toList(),
         )
     }
 }

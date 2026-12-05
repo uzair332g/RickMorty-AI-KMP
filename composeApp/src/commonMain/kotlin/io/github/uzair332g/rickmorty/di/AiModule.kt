@@ -29,7 +29,7 @@ private val GEMINI_MODEL = GoogleModels.Gemini3_5FlashLite
 private val MODEL_TIMEOUTS = ConnectionTimeoutConfig(
     requestTimeoutMillis = 60_000,
     connectTimeoutMillis = 15_000,
-    socketTimeoutMillis = 30_000
+    socketTimeoutMillis = 30_000,
 )
 
 private const val GEMINI_URL = "https://generativelanguage.googleapis.com"
@@ -48,22 +48,19 @@ private val GEMINI_JSON = Json {
 
 // Koog's convenience constructor puts the key in the URL (?key=...), so it showed up in exception messages and logcat.
 // A header keeps it out of URLs. Without the proxy (see server/) it still ships in the app.
-internal fun geminiClient(
-    apiKey: String,
-    baseClient: HttpClient = HttpClient(),
-    baseUrl: String = GEMINI_URL
-) = GoogleLLMClient(
-    settings = GoogleClientSettings(baseUrl = baseUrl, timeoutConfig = MODEL_TIMEOUTS),
-    httpClient = KtorKoogHttpClient.Factory(baseClient).create(
-        clientName = "GoogleLLMClient",
-        baseUrl = baseUrl,
-        headers = mapOf("x-goog-api-key" to apiKey),
-        requestTimeoutMillis = MODEL_TIMEOUTS.requestTimeoutMillis,
-        connectTimeoutMillis = MODEL_TIMEOUTS.connectTimeoutMillis,
-        socketTimeoutMillis = MODEL_TIMEOUTS.socketTimeoutMillis,
-        json = GEMINI_JSON
+internal fun geminiClient(apiKey: String, baseClient: HttpClient = HttpClient(), baseUrl: String = GEMINI_URL) =
+    GoogleLLMClient(
+        settings = GoogleClientSettings(baseUrl = baseUrl, timeoutConfig = MODEL_TIMEOUTS),
+        httpClient = KtorKoogHttpClient.Factory(baseClient).create(
+            clientName = "GoogleLLMClient",
+            baseUrl = baseUrl,
+            headers = mapOf("x-goog-api-key" to apiKey),
+            requestTimeoutMillis = MODEL_TIMEOUTS.requestTimeoutMillis,
+            connectTimeoutMillis = MODEL_TIMEOUTS.connectTimeoutMillis,
+            socketTimeoutMillis = MODEL_TIMEOUTS.socketTimeoutMillis,
+            json = GEMINI_JSON,
+        ),
     )
-)
 
 // Not in Koog's model list. The provider is OpenAI because that's the client that handles them.
 private fun groqModel(id: String) = LLModel(
@@ -74,25 +71,23 @@ private fun groqModel(id: String) = LLModel(
         LLMCapability.Tools,
         LLMCapability.ToolChoice,
         LLMCapability.Temperature,
-        LLMCapability.OpenAIEndpoint.Completions
+        LLMCapability.OpenAIEndpoint.Completions,
     ),
-    contextLength = 131_072
+    contextLength = 131_072,
 )
 
 // Groq's limits are per model, so the smaller one still works when the first has used up its quota.
 internal val GROQ_MODEL = groqModel("openai/gpt-oss-120b")
 internal val GROQ_BACKUP_MODEL = groqModel("openai/gpt-oss-20b")
 
-// Groq speaks the OpenAI API, so Koog's OpenAI client works with another base URL. It already sends the key in a header.
-internal fun groqClient(
-    apiKey: String,
-    baseClient: HttpClient = HttpClient(),
-    baseUrl: String = GROQ_URL
-) = OpenAILLMClient(
-    apiKey = apiKey,
-    settings = OpenAIClientSettings(baseUrl = baseUrl, timeoutConfig = MODEL_TIMEOUTS),
-    httpClientFactory = KtorKoogHttpClient.Factory(baseClient)
-)
+// Groq speaks the OpenAI API, so Koog's OpenAI client works with another base URL.
+// It already sends the key in a header.
+internal fun groqClient(apiKey: String, baseClient: HttpClient = HttpClient(), baseUrl: String = GROQ_URL) =
+    OpenAILLMClient(
+        apiKey = apiKey,
+        settings = OpenAIClientSettings(baseUrl = baseUrl, timeoutConfig = MODEL_TIMEOUTS),
+        httpClientFactory = KtorKoogHttpClient.Factory(baseClient),
+    )
 
 val aiModule = module {
     single { MultiverseTools(get(), get(), get(), get(), get()) }

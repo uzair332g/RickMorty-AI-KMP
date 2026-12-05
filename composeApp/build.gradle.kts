@@ -26,19 +26,19 @@ kotlin {
             jvmTarget.set(JvmTarget.JVM_17)
         }
     }
-    
+
     listOf(
         iosArm64(),
-        iosSimulatorArm64()
+        iosSimulatorArm64(),
     ).forEach { iosTarget ->
         iosTarget.binaries.framework {
             baseName = "ComposeApp"
             isStatic = true
         }
     }
-    
+
     jvm()
-    
+
     sourceSets {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
@@ -182,8 +182,7 @@ val aiProxyUrl = localProperties.getProperty("AI_PROXY_URL")
     ?: providers.gradleProperty("AI_PROXY_URL").getOrElse("")
 
 // Keys are for development without the proxy. With a proxy they are left out, so no build can contain them by accident.
-fun developmentKey(name: String): String =
-    if (aiProxyUrl.isBlank()) localProperties.getProperty(name, "") else ""
+fun developmentKey(name: String): String = if (aiProxyUrl.isBlank()) localProperties.getProperty(name, "") else ""
 
 buildkonfig {
     packageName = "io.github.uzair332g.rickmorty"

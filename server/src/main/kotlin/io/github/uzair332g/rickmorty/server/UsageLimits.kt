@@ -9,7 +9,7 @@ import java.time.ZoneOffset
 class UsageLimits(
     private val perClient: Int,
     private val total: Int,
-    private val today: () -> LocalDate = { LocalDate.now(ZoneOffset.UTC) }
+    private val today: () -> LocalDate = { LocalDate.now(ZoneOffset.UTC) },
 ) {
     private var day = today()
     private var used = 0
@@ -36,6 +36,13 @@ internal fun clientId(forwardedFor: String?, remoteAddress: String): String {
     val address = forwardedFor?.substringAfterLast(',')?.trim()?.takeIf { it.isNotEmpty() } ?: remoteAddress
     if (':' !in address) return address
     // One IPv6 connection usually gets a whole /64 network, so count that as one client.
-    val bytes = runCatching { InetAddress.getByName(address).address }.getOrNull() ?: return address
-    return if (bytes.size == 16) bytes.take(8).joinToString("") { "%02x".format(it) } else address
+    val bytes = runCatching { InetAddress.getByName(address).address }.getOrNull()
+    return if (bytes != null && bytes.size == IPV6_BYTES) {
+        bytes.take(IPV6_NETWORK_BYTES).joinToString("") { "%02x".format(it) }
+    } else {
+        address
+    }
 }
+
+private const val IPV6_BYTES = 16
+private const val IPV6_NETWORK_BYTES = 8 // A /64 network is the first 64 bits.

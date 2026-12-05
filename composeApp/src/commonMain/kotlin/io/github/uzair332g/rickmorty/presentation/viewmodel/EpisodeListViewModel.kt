@@ -11,14 +11,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class EpisodeListViewModel(
-    private val getEpisodesUseCase: GetEpisodesUseCase
-) : ViewModel() {
+class EpisodeListViewModel(private val getEpisodesUseCase: GetEpisodesUseCase) : ViewModel() {
 
     private val _uiState = MutableStateFlow<UIState<EpisodeListData>>(UIState.Initial)
     val uiState: StateFlow<UIState<EpisodeListData>> = _uiState.asStateFlow()
 
-    init { loadEpisodes() }
+    init {
+        loadEpisodes()
+    }
 
     fun refresh() = loadEpisodes(isRefreshing = true)
 
@@ -31,13 +31,13 @@ class EpisodeListViewModel(
             val response = getEpisodesUseCase().getOrElse { throwable ->
                 _uiState.value = UIState.Error(
                     message = throwable.message ?: "Failed to load episodes",
-                    throwable = throwable
+                    throwable = throwable,
                 )
                 return@launch
             }
 
             _uiState.value = UIState.Success(
-                EpisodeListData(episodesBySeason = response.episodes.groupBySeason())
+                EpisodeListData(episodesBySeason = response.episodes.groupBySeason()),
             )
         }
     }

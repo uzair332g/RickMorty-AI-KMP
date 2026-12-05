@@ -1,16 +1,16 @@
 package io.github.uzair332g.rickmorty.data.remote
 
-import io.ktor.client.HttpClient
-import io.ktor.client.call.body
-import io.ktor.client.request.get
-import io.ktor.client.request.parameter
-import io.ktor.http.HttpStatusCode
 import io.github.uzair332g.rickmorty.data.remote.dto.CharacterDto
 import io.github.uzair332g.rickmorty.data.remote.dto.CharacterResponseDto
 import io.github.uzair332g.rickmorty.data.remote.dto.EpisodeDto
 import io.github.uzair332g.rickmorty.data.remote.dto.EpisodeResponseDto
 import io.github.uzair332g.rickmorty.data.remote.dto.LocationResponseDto
 import io.github.uzair332g.rickmorty.data.remote.dto.PageInfoDto
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.get
+import io.ktor.client.request.parameter
+import io.ktor.http.HttpStatusCode
 
 class RickAndMortyApi(private val httpClient: HttpClient) {
 
@@ -38,8 +38,7 @@ class RickAndMortyApi(private val httpClient: HttpClient) {
         return allEpisodes
     }
 
-    suspend fun getEpisode(id: Int): EpisodeDto =
-        httpClient.get("$EPISODE_ENDPOINT/$id").body()
+    suspend fun getEpisode(id: Int): EpisodeDto = httpClient.get("$EPISODE_ENDPOINT/$id").body()
 
     // code matches any part of the episode code, case-insensitive: "S02" is a season, "S02E01" one episode.
     suspend fun searchEpisodes(name: String? = null, code: String? = null): EpisodeResponseDto {
@@ -58,8 +57,7 @@ class RickAndMortyApi(private val httpClient: HttpClient) {
 
     // Character endpoints!
 
-    suspend fun getCharacter(id: Int): CharacterDto =
-        httpClient.get("$CHARACTER_ENDPOINT/$id").body()
+    suspend fun getCharacter(id: Int): CharacterDto = httpClient.get("$CHARACTER_ENDPOINT/$id").body()
 
     // fetch multiple characters by ID !!
     suspend fun getCharacters(ids: List<Int>): List<CharacterDto> =
@@ -71,7 +69,7 @@ class RickAndMortyApi(private val httpClient: HttpClient) {
         status: String? = null,
         species: String? = null,
         gender: String? = null,
-        page: Int = 1
+        page: Int = 1,
     ): CharacterResponseDto {
         val response = httpClient.get(CHARACTER_ENDPOINT) {
             parameter("name", name)
@@ -93,7 +91,7 @@ class RickAndMortyApi(private val httpClient: HttpClient) {
         name: String? = null,
         type: String? = null,
         dimension: String? = null,
-        page: Int = 1
+        page: Int = 1,
     ): LocationResponseDto {
         val response = httpClient.get(LOCATION_ENDPOINT) {
             parameter("name", name)

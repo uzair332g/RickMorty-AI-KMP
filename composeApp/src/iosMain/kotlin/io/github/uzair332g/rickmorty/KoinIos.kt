@@ -5,4 +5,3 @@ import io.github.uzair332g.rickmorty.di.initKoin
 fun initKoinIos() {
     initKoin()
 }
-

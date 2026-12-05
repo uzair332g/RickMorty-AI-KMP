@@ -6,11 +6,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import kotlinx.serialization.Serializable
 import io.github.uzair332g.rickmorty.ui.screen.CharacterDetailScreen
 import io.github.uzair332g.rickmorty.ui.screen.ChatScreen
 import io.github.uzair332g.rickmorty.ui.screen.EpisodeDetailScreen
 import io.github.uzair332g.rickmorty.ui.screen.EpisodeListScreen
+import kotlinx.serialization.Serializable
 
 @Serializable
 object EpisodeList
@@ -24,21 +24,18 @@ data class CharacterDetail(val characterId: Int)
 @Serializable
 object Chat
 
-
 @Composable
-fun AppNavigation(
-    navController: NavHostController = rememberNavController()
-) {
+fun AppNavigation(navController: NavHostController = rememberNavController()) {
     NavHost(
         navController = navController,
-        startDestination = EpisodeList
+        startDestination = EpisodeList,
     ) {
         composable<EpisodeList> {
             EpisodeListScreen(
                 onEpisodeClick = { episodeId ->
                     navController.navigate(EpisodeDetail(episodeId))
                 },
-                onAskClick = { navController.navigate(Chat) }
+                onAskClick = { navController.navigate(Chat) },
             )
         }
 
@@ -47,12 +44,9 @@ fun AppNavigation(
             EpisodeDetailScreen(
                 episodeId = args.episodeId,
                 onNavigateBack = { navController.popBackStack() },
-                onNavigateToEpisode = { targetId ->
-                    navController.navigate(EpisodeDetail(targetId))
-                },
                 onCharacterClick = { characterId ->
                     navController.navigate(CharacterDetail(characterId))
-                }
+                },
             )
         }
 
@@ -60,7 +54,7 @@ fun AppNavigation(
             val args = backStackEntry.toRoute<CharacterDetail>()
             CharacterDetailScreen(
                 characterId = args.characterId,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
             )
         }
 
@@ -68,10 +62,8 @@ fun AppNavigation(
             ChatScreen(
                 onNavigateBack = { navController.popBackStack() },
                 onCharacterClick = { characterId -> navController.navigate(CharacterDetail(characterId)) },
-                onEpisodeClick = { episodeId -> navController.navigate(EpisodeDetail(episodeId)) }
+                onEpisodeClick = { episodeId -> navController.navigate(EpisodeDetail(episodeId)) },
             )
         }
     }
 }
-
-

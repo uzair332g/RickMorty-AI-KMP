@@ -1,0 +1,28 @@
+# Only the changes to Detekt's default rules (buildUponDefaultConfig = true).
+# The Compose settings follow https://detekt.dev/docs/introduction/compose.
+
+build:
+  maxIssues: 0
+
+complexity:
+  LongParameterList:
+    # Composables take state, callbacks and a modifier. The Compose rules in ktlint check those instead.
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    # Small private composables are good Compose practice, so they shouldn't count against a file.
+    ignorePrivate: true
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+
+style:
+  MagicNumber:
+    # Sizes, colours and animation values in composables and property declarations are design values.
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreAnnotated: ['Composable']
+  ReturnCount:
+    excludeGuardClauses: true
+  UnusedPrivateMember:
+    ignoreAnnotated: ['Preview']

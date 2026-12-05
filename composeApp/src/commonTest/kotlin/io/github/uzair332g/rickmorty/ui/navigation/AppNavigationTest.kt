@@ -50,7 +50,10 @@ class AppNavigationTest : UiTest() {
     }
     private val assistant = FakeAiAssistant().apply {
         events = listOf(
-            AssistantEvent.Answer("Character 2 is dead.", listOf(EntityReference.Character(id = 2, name = "Character 2")))
+            AssistantEvent.Answer(
+                "Character 2 is dead.",
+                listOf(EntityReference.Character(id = 2, name = "Character 2")),
+            ),
         )
     }
 
@@ -64,7 +67,7 @@ class AppNavigationTest : UiTest() {
                         single<CharacterRepository> { characters }
                         single<LocationRepository> { FakeLocationRepository() }
                         single<AiAssistant> { assistant }
-                    }
+                    },
                 )
             }
         }

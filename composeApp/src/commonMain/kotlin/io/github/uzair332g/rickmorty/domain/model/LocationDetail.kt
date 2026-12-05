@@ -6,5 +6,5 @@ data class LocationDetail(
     val name: String,
     val type: String,
     val dimension: String,
-    val residents: List<String>
+    val residents: List<String>,
 )

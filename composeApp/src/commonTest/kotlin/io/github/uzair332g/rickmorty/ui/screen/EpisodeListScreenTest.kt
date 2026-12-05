@@ -38,9 +38,9 @@ class EpisodeListScreenTest : UiTest() {
             listOf(
                 testEpisode(id = 1, episodeCode = "S01E01"),
                 testEpisode(id = 2, episodeCode = "S01E02"),
-                testEpisode(id = 12, episodeCode = "S02E01")
-            )
-        )
+                testEpisode(id = 12, episodeCode = "S02E01"),
+            ),
+        ),
     )
     private val repository = FakeEpisodeRepository().apply { episodesResult = episodes }
 
@@ -53,7 +53,7 @@ class EpisodeListScreenTest : UiTest() {
             EpisodeListScreen(
                 onEpisodeClick = { clickedEpisodeId = it },
                 onAskClick = { askClicks++ },
-                viewModel = viewModel
+                viewModel = viewModel,
             )
         }
     }
@@ -65,7 +65,7 @@ class EpisodeListScreenTest : UiTest() {
         val summary = getString(
             Res.string.label_episodes_seasons,
             getPluralString(Res.plurals.episodes_count, 3, 3),
-            getPluralString(Res.plurals.seasons_count, 2, 2)
+            getPluralString(Res.plurals.seasons_count, 2, 2),
         )
         onNodeWithText(summary).assertIsDisplayed()
         onNodeWithText(getString(Res.string.season_title, 1)).assertIsDisplayed()

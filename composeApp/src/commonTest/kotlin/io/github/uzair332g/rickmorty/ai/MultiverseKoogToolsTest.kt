@@ -21,8 +21,8 @@ class MultiverseKoogToolsTest {
             GetCharacterDetailUseCase(characterRepository),
             GetCharactersByIdsUseCase(characterRepository),
             SearchLocationsUseCase(FakeLocationRepository()),
-            SearchEpisodesUseCase(FakeEpisodeRepository())
-        )
+            SearchEpisodesUseCase(FakeEpisodeRepository()),
+        ),
     )
 
     @Test
@@ -30,8 +30,15 @@ class MultiverseKoogToolsTest {
         val descriptors = registry.tools.associate { it.name to it.descriptor }
 
         assertEquals(
-            setOf("search_characters", "get_character", "get_characters_by_ids", "search_locations", "search_episodes", "get_characters_in_season"),
-            descriptors.keys
+            setOf(
+                "search_characters",
+                "get_character",
+                "get_characters_by_ids",
+                "search_locations",
+                "search_episodes",
+                "get_characters_in_season",
+            ),
+            descriptors.keys,
         )
         val search = descriptors.getValue("search_characters")
         assertTrue(search.requiredParameters.isEmpty())

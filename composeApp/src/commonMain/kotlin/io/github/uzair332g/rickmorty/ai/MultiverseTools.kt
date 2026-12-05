@@ -23,14 +23,14 @@ class MultiverseTools(
     private val getCharacterDetailUseCase: GetCharacterDetailUseCase,
     private val getCharactersByIdsUseCase: GetCharactersByIdsUseCase,
     private val searchLocationsUseCase: SearchLocationsUseCase,
-    private val searchEpisodesUseCase: SearchEpisodesUseCase
+    private val searchEpisodesUseCase: SearchEpisodesUseCase,
 ) {
 
     suspend fun searchCharacters(
         name: String? = null,
         status: String? = null,
         species: String? = null,
-        gender: String? = null
+        gender: String? = null,
     ): String {
         val parsedStatus = status?.takeIf { it.isNotBlank() }?.let { value ->
             parseStatus(value) ?: return errorJson(unknownStatus(value))
@@ -41,43 +41,38 @@ class MultiverseTools(
                 json.encodeToString(
                     CharacterSearchResult(
                         characters = page.characters.take(MAX_RESULTS).map { it.toSummary() },
-                        hasMore = page.characters.size > MAX_RESULTS || page.nextPage != null
-                    )
+                        hasMore = page.characters.size > MAX_RESULTS || page.nextPage != null,
+                    ),
                 )
             },
-            onFailure = { errorJson(it.message ?: "Character search failed") }
+            onFailure = { errorJson(it.message ?: "Character search failed") },
         )
     }
 
-    suspend fun getCharacter(id: Int): String =
-        getCharacterDetailUseCase(id).fold(
-            onSuccess = { json.encodeToString(it.toSummary()) },
-            onFailure = { errorJson(it.message ?: "Character $id not found") }
-        )
+    suspend fun getCharacter(id: Int): String = getCharacterDetailUseCase(id).fold(
+        onSuccess = { json.encodeToString(it.toSummary()) },
+        onFailure = { errorJson(it.message ?: "Character $id not found") },
+    )
 
     suspend fun getCharactersByIds(ids: List<Int>): String {
         if (ids.size > MAX_RESULTS) return errorJson("Ask for at most $MAX_RESULTS characters at a time.")
         return getCharactersByIdsUseCase(ids).fold(
             onSuccess = { characters -> json.encodeToString(characters.map { it.toSummary() }) },
-            onFailure = { errorJson(it.message ?: "Character lookup failed") }
+            onFailure = { errorJson(it.message ?: "Character lookup failed") },
         )
     }
 
-    suspend fun searchLocations(
-        name: String? = null,
-        type: String? = null,
-        dimension: String? = null
-    ): String =
+    suspend fun searchLocations(name: String? = null, type: String? = null, dimension: String? = null): String =
         searchLocationsUseCase(LocationFilter(name = name, type = type, dimension = dimension)).fold(
             onSuccess = { page ->
                 json.encodeToString(
                     LocationSearchResult(
                         locations = page.locations.take(MAX_RESULTS).map { it.toSummary() },
-                        hasMore = page.locations.size > MAX_RESULTS || page.nextPage != null
-                    )
+                        hasMore = page.locations.size > MAX_RESULTS || page.nextPage != null,
+                    ),
                 )
             },
-            onFailure = { errorJson(it.message ?: "Location search failed") }
+            onFailure = { errorJson(it.message ?: "Location search failed") },
         )
 
     // code like "S02" (whole season) or "S02E01" (one episode).
@@ -87,14 +82,16 @@ class MultiverseTools(
                 json.encodeToString(
                     EpisodeSearchResult(
                         episodes = episodes.take(MAX_RESULTS).map { it.toSummary() },
-                        hasMore = episodes.size > MAX_RESULTS
-                    )
+                        hasMore = episodes.size > MAX_RESULTS,
+                    ),
                 )
             },
-            onFailure = { errorJson(it.message ?: "Episode search failed") }
+            onFailure = { errorJson(it.message ?: "Episode search failed") },
         )
 
     // Season-wide questions in one call; otherwise the agent needs one lookup per episode and runs out of steps.
+    // Each early return is a different error message for the AI, so they're clearer than one nested expression.
+    @Suppress("ReturnCount")
     suspend fun getCharactersInSeason(season: String, status: String? = null): String {
         val code = season.trim().uppercase()
         if (!SEASON_CODE.matches(code)) return errorJson("Season must look like S02.")
@@ -117,8 +114,8 @@ class MultiverseTools(
                 episodeCount = episodes.size,
                 matchingCount = matching.size,
                 characters = matching.take(MAX_RESULTS).map { it.toSummary() },
-                hasMore = matching.size > MAX_RESULTS
-            )
+                hasMore = matching.size > MAX_RESULTS,
+            ),
         )
     }
 
@@ -140,14 +137,11 @@ private data class SeasonCharactersResult(
     val episodeCount: Int,
     val matchingCount: Int,
     val characters: List<CharacterSummary>,
-    val hasMore: Boolean
+    val hasMore: Boolean,
 )
 
 @Serializable
-private data class CharacterSearchResult(
-    val characters: List<CharacterSummary>,
-    val hasMore: Boolean
-)
+private data class CharacterSearchResult(val characters: List<CharacterSummary>, val hasMore: Boolean)
 
 @Serializable
 private data class CharacterSummary(
@@ -159,17 +153,14 @@ private data class CharacterSummary(
     val gender: String,
     val origin: String,
     val location: String,
-    val episodeCount: Int
+    val episodeCount: Int,
 )
 
 @Serializable
 private data class ToolError(val error: String)
 
 @Serializable
-private data class LocationSearchResult(
-    val locations: List<LocationSummary>,
-    val hasMore: Boolean
-)
+private data class LocationSearchResult(val locations: List<LocationSummary>, val hasMore: Boolean)
 
 @Serializable
 private data class LocationSummary(
@@ -178,14 +169,11 @@ private data class LocationSummary(
     val type: String,
     val dimension: String,
     val residentCount: Int,
-    val residentIds: List<Int>
+    val residentIds: List<Int>,
 )
 
 @Serializable
-private data class EpisodeSearchResult(
-    val episodes: List<EpisodeSummary>,
-    val hasMore: Boolean
-)
+private data class EpisodeSearchResult(val episodes: List<EpisodeSummary>, val hasMore: Boolean)
 
 @Serializable
 private data class EpisodeSummary(
@@ -194,7 +182,7 @@ private data class EpisodeSummary(
     val code: String,
     val airDate: String,
     val characterCount: Int,
-    val characterIds: List<Int>
+    val characterIds: List<Int>,
 )
 
 private fun Episode.toSummary() = EpisodeSummary(
@@ -203,7 +191,7 @@ private fun Episode.toSummary() = EpisodeSummary(
     code = episodeCode,
     airDate = airDate,
     characterCount = characters.size,
-    characterIds = characters.idsFromUrls().take(MAX_RESULTS)
+    characterIds = characters.idsFromUrls().take(MAX_RESULTS),
 )
 
 private fun List<String>.idsFromUrls(): List<Int> = mapNotNull { it.substringAfterLast("/").toIntOrNull() }
@@ -214,7 +202,7 @@ private fun LocationDetail.toSummary() = LocationSummary(
     type = type,
     dimension = dimension,
     residentCount = residents.size,
-    residentIds = residents.idsFromUrls().take(MAX_RESULTS)
+    residentIds = residents.idsFromUrls().take(MAX_RESULTS),
 )
 
 private fun Character.toSummary() = CharacterSummary(
@@ -226,5 +214,5 @@ private fun Character.toSummary() = CharacterSummary(
     gender = gender,
     origin = origin.displayName,
     location = location.displayName,
-    episodeCount = episode.size
+    episodeCount = episode.size,
 )

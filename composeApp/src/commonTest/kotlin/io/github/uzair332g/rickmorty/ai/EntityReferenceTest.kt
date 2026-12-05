@@ -17,7 +17,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class AnswerReferencesTest {
+class EntityReferenceTest {
 
     private val rick = Character(1, "Rick Sanchez")
     private val evilMorty = Character(118, "Evil Morty")
@@ -28,7 +28,7 @@ class AnswerReferencesTest {
     fun linksOnlySeenEntitiesMentionedInTheAnswerInMentionOrder() {
         val references = referencesIn(
             answer = "In s01e01 Rick Sanchez meets Birdperson. RICK SANCHEZ again.",
-            seen = listOf(evilMorty, rick, pilot, rick)
+            seen = listOf(evilMorty, rick, pilot, rick),
         )
 
         assertEquals(listOf(pilot, rick), references)
@@ -57,13 +57,16 @@ class AnswerReferencesTest {
             GetCharacterDetailUseCase(characterRepository),
             GetCharactersByIdsUseCase(characterRepository),
             SearchLocationsUseCase(FakeLocationRepository()),
-            SearchEpisodesUseCase(episodeRepository)
+            SearchEpisodesUseCase(episodeRepository),
         )
         characterRepository.searchResult = Result.success(CharacterPage(listOf(testCharacter(7)), nextPage = null))
         episodeRepository.searchResult = Result.success(listOf(testEpisode(3, "S01E03")))
 
         assertEquals(listOf(Character(7, "Character 7")), entitiesInToolResult(tools.searchCharacters(name = "x")))
-        assertEquals(listOf(Episode(3, "Episode 3", "S01E03")), entitiesInToolResult(tools.searchEpisodes(code = "S01")))
+        assertEquals(
+            listOf(Episode(3, "Episode 3", "S01E03")),
+            entitiesInToolResult(tools.searchEpisodes(code = "S01")),
+        )
         assertEquals(emptyList(), entitiesInToolResult(tools.searchCharacters(status = "zombie")))
     }
 }

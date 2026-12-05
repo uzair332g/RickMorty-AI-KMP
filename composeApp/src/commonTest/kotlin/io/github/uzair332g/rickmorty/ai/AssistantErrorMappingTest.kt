@@ -22,7 +22,10 @@ class AssistantErrorMappingTest {
         assertEquals(AssistantError.TooManySteps, AIAgentMaxNumberOfIterationsReachedException(20).toAssistantError())
         assertEquals(
             AssistantError.Timeout,
-            LLMClientException("GoogleLLMClient", cause = HttpRequestTimeoutException("https://example.com", 60_000)).toAssistantError()
+            LLMClientException(
+                "GoogleLLMClient",
+                cause = HttpRequestTimeoutException("https://example.com", 60_000),
+            ).toAssistantError(),
         )
         assertEquals(AssistantError.Network, RuntimeException("Unable to resolve host").toAssistantError())
     }
@@ -32,7 +35,7 @@ class AssistantErrorMappingTest {
         val url = "https://generativelanguage.googleapis.com/v1beta/models/m:generateContent?key=SECRET123&alt=sse"
         val error = LLMClientException(
             "GoogleLLMClient",
-            cause = KoogHttpClientException("GoogleLLMClient", 503, "Socket timeout [url=$url]")
+            cause = KoogHttpClientException("GoogleLLMClient", 503, "Socket timeout [url=$url]"),
         )
 
         val summary = error.toLogSummary()

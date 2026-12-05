@@ -1,8 +1,8 @@
 package io.github.uzair332g.rickmorty.data.remote.dto
 import kotlinx.serialization.Serializable
 
-//Character JSON from API
- // status si text whcih we mapped to CharacterStatus in mapper
+// Character JSON from API
+// status si text whcih we mapped to CharacterStatus in mapper
 
 @Serializable
 data class CharacterDto(
@@ -15,5 +15,5 @@ data class CharacterDto(
     val origin: LocationDto,
     val location: LocationDto,
     val image: String,
-    val episode: List<String>
+    val episode: List<String>,
 )

@@ -10,13 +10,13 @@ import io.ktor.server.engine.embeddedServer
 import kotlinx.coroutines.runBlocking
 import kotlinx.io.IOException
 import java.net.URI
-import java.net.http.HttpClient as JavaHttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import java.net.http.HttpClient as JavaHttpClient
 
 // Runs the real server on a free port; only the calls to the AI providers are mocked.
 class AiProxyTest {
@@ -33,7 +33,7 @@ class AiProxyTest {
     private fun withProxy(
         engine: MockEngine,
         config: ProxyConfig = ProxyConfig(geminiKey = "GEMINI_SECRET", groqKey = "GROQ_SECRET"),
-        test: suspend (post: (path: String, body: String) -> HttpResponse<String>) -> Unit
+        test: suspend (post: (path: String, body: String) -> HttpResponse<String>) -> Unit,
     ) = runBlocking {
         val server = embeddedServer(CIO, port = 0, host = "127.0.0.1") { aiProxy(config, HttpClient(engine)) }
         server.start()
@@ -62,7 +62,10 @@ class AiProxyTest {
             assertEquals(200, response.statusCode())
             assertEquals("""{"ok":true}""", response.body())
             val sent = engine.requestHistory.single()
-            assertEquals("https://generativelanguage.googleapis.com/v1beta/models/$GEMINI_MODEL:generateContent", sent.url.toString())
+            assertEquals(
+                "https://generativelanguage.googleapis.com/v1beta/models/$GEMINI_MODEL:generateContent",
+                sent.url.toString(),
+            )
             assertEquals(listOf("GEMINI_SECRET"), sent.headers.getAll("x-goog-api-key"))
             assertEquals("""{"contents":[]}""", sent.body.toByteArray().decodeToString())
             assertFalse("Authorization" in sent.headers.names())

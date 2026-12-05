@@ -24,11 +24,11 @@ class ProxyClientsTest {
     fun callsProxyPaths() = runTest {
         assertEquals(
             "https://proxy.test/gemini/v1beta/models/gemini-3.5-flash-lite:generateContent",
-            calledUrl(GoogleModels.Gemini3_5FlashLite) { geminiClient("proxy", it, "https://proxy.test/gemini") }
+            calledUrl(GoogleModels.Gemini3_5FlashLite) { geminiClient("proxy", it, "https://proxy.test/gemini") },
         )
         assertEquals(
             "https://proxy.test/groq/v1/chat/completions",
-            calledUrl(GROQ_MODEL) { groqClient("proxy", it, "https://proxy.test/groq") }
+            calledUrl(GROQ_MODEL) { groqClient("proxy", it, "https://proxy.test/groq") },
         )
     }
 }

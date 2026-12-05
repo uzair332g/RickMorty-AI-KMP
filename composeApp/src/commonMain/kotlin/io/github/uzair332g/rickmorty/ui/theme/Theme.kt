@@ -71,7 +71,7 @@ private val DarkColorScheme = darkColorScheme(
 fun RickAndMortyTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     spacing: AppSpacing = defaultSpacing,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
 

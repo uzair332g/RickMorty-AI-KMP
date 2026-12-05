@@ -18,7 +18,7 @@ private val logger = KotlinLogging.logger {}
 class KoogAiAssistant(
     private val executor: PromptExecutor,
     private val model: LLModel,
-    private val toolRegistry: ToolRegistry
+    private val toolRegistry: ToolRegistry,
 ) : AiAssistant {
 
     override fun ask(question: String, history: List<ChatTurn>): Flow<AssistantEvent> = channelFlow<AssistantEvent> {
@@ -40,7 +40,7 @@ class KoogAiAssistant(
                         seenLock.withLock { seen += entities }
                     }
                 }
-            }
+            },
         )
         val answer = agent.run(agentInput(question, history))
         send(AssistantEvent.Answer(answer, seenLock.withLock { referencesIn(answer, seen) }))
