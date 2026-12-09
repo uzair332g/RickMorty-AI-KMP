@@ -1,5 +1,7 @@
 package io.github.uzair332g.rickmorty.presentation.viewmodel
 
+import io.github.uzair332g.rickmorty.domain.model.DataError
+import io.github.uzair332g.rickmorty.domain.model.DataException
 import io.github.uzair332g.rickmorty.domain.model.EpisodeResponse
 import io.github.uzair332g.rickmorty.domain.usecase.GetEpisodesUseCase
 import io.github.uzair332g.rickmorty.fakes.FakeEpisodeRepository
@@ -56,16 +58,13 @@ class EpisodeListViewModelTest {
     }
 
     @Test
-    fun failureShowsErrorWithMessage() = runTest {
-        val error = RuntimeException("No internet")
-        repository.episodesResult = Result.failure(error)
+    fun failureShowsTheDataError() = runTest {
+        repository.episodesResult = Result.failure(DataException(DataError.NoConnection))
 
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        val state = assertIs<UIState.Error>(viewModel.uiState.value)
-        assertEquals("No internet", state.message)
-        assertEquals(error, state.throwable)
+        assertEquals(UIState.Error(DataError.NoConnection), viewModel.uiState.value)
     }
 
     @Test

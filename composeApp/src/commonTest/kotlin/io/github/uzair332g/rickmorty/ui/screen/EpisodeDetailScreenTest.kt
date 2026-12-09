@@ -7,6 +7,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
+import io.github.uzair332g.rickmorty.domain.model.DataError
+import io.github.uzair332g.rickmorty.domain.model.DataException
 import io.github.uzair332g.rickmorty.domain.usecase.GetEpisodeCharactersUseCase
 import io.github.uzair332g.rickmorty.domain.usecase.GetEpisodeDetailUseCase
 import io.github.uzair332g.rickmorty.fakes.FakeCharacterRepository
@@ -86,7 +88,7 @@ class EpisodeDetailScreenTest : UiTest() {
 
     @Test
     fun tryAgainAfterAnErrorLoadsTheEpisode() = runComposeUiTest {
-        episodes.episodeResult = Result.failure(Exception("No connection"))
+        episodes.episodeResult = Result.failure(DataException(DataError.NoConnection))
         showScreen()
 
         onNodeWithText(getString(Res.string.error_unable_load_episode)).assertIsDisplayed()

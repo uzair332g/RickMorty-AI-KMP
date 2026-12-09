@@ -1,6 +1,7 @@
 package io.github.uzair332g.rickmorty.presentation.model
 
 import io.github.uzair332g.rickmorty.domain.model.Character
+import io.github.uzair332g.rickmorty.domain.model.DataError
 import io.github.uzair332g.rickmorty.domain.model.Episode
 
 /**
@@ -10,5 +11,5 @@ data class EpisodeDetailData(
     val episode: Episode,
     val characters: List<Character>? = null,
     val isLoadingCharacters: Boolean = false,
-    val charactersError: String? = null,
+    val charactersError: DataError? = null,
 )

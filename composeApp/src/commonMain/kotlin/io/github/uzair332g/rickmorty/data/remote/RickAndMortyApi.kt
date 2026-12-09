@@ -8,20 +8,20 @@ import io.github.uzair332g.rickmorty.data.remote.dto.LocationResponseDto
 import io.github.uzair332g.rickmorty.data.remote.dto.PageInfoDto
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.ClientRequestException
+import io.ktor.client.plugins.expectSuccess
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.http.HttpStatusCode
 
+/**
+ * The Rick and Morty REST API. HTTP errors throw a Ktor ResponseException instead of being read as data;
+ * the repositories turn them into a DataError.
+ */
 class RickAndMortyApi(private val httpClient: HttpClient) {
 
-    companion object {
-        private const val BASE_URL = "https://rickandmortyapi.com/api"
-        private const val EPISODE_ENDPOINT = "$BASE_URL/episode"
-        private const val CHARACTER_ENDPOINT = "$BASE_URL/character"
-        private const val LOCATION_ENDPOINT = "$BASE_URL/location"
-    }
-
-    // Episode endpoints!
+    // Episode endpoints
 
     suspend fun getEpisodes(): List<EpisodeDto> {
         val allEpisodes = mutableListOf<EpisodeDto>()
@@ -38,70 +38,75 @@ class RickAndMortyApi(private val httpClient: HttpClient) {
         return allEpisodes
     }
 
-    suspend fun getEpisode(id: Int): EpisodeDto = httpClient.get("$EPISODE_ENDPOINT/$id").body()
+    suspend fun getEpisode(id: Int): EpisodeDto = get("$EPISODE_ENDPOINT/$id")
 
     // code matches any part of the episode code, case-insensitive: "S02" is a season, "S02E01" one episode.
-    suspend fun searchEpisodes(name: String? = null, code: String? = null): EpisodeResponseDto {
-        val response = httpClient.get(EPISODE_ENDPOINT) {
+    suspend fun searchEpisodes(name: String? = null, code: String? = null): EpisodeResponseDto =
+        search(EPISODE_ENDPOINT, empty = EpisodeResponseDto(info = PageInfoDto(), results = emptyList())) {
             parameter("name", name)
             parameter("episode", code)
         }
-        if (response.status == HttpStatusCode.NotFound) {
-            return EpisodeResponseDto(info = PageInfoDto(), results = emptyList())
-        }
-        return response.body()
-    }
 
     private suspend fun getEpisodesPage(page: Int): EpisodeResponseDto =
-        httpClient.get(EPISODE_ENDPOINT) { parameter("page", page) }.body()
+        get(EPISODE_ENDPOINT) { parameter("page", page) }
 
-    // Character endpoints!
+    // Character endpoints
 
-    suspend fun getCharacter(id: Int): CharacterDto = httpClient.get("$CHARACTER_ENDPOINT/$id").body()
+    suspend fun getCharacter(id: Int): CharacterDto = get("$CHARACTER_ENDPOINT/$id")
 
-    // fetch multiple characters by ID !!
-    suspend fun getCharacters(ids: List<Int>): List<CharacterDto> =
-        httpClient.get("$CHARACTER_ENDPOINT/${ids.joinToString(",")}").body()
+    // Several IDs return an array; a single ID returns an object, so the repository asks for one with getCharacter.
+    suspend fun getCharacters(ids: List<Int>): List<CharacterDto> = get("$CHARACTER_ENDPOINT/${ids.joinToString(",")}")
 
-    // Null filters are left out of the query. The API answers "no matches" with 404, mapped to an empty page.
+    // Null filters are left out of the query.
     suspend fun searchCharacters(
         name: String? = null,
         status: String? = null,
         species: String? = null,
         gender: String? = null,
         page: Int = 1,
-    ): CharacterResponseDto {
-        val response = httpClient.get(CHARACTER_ENDPOINT) {
+    ): CharacterResponseDto =
+        search(CHARACTER_ENDPOINT, empty = CharacterResponseDto(info = PageInfoDto(), results = emptyList())) {
             parameter("name", name)
             parameter("status", status)
             parameter("species", species)
             parameter("gender", gender)
             parameter("page", page)
         }
-        if (response.status == HttpStatusCode.NotFound) {
-            return CharacterResponseDto(info = PageInfoDto(), results = emptyList())
-        }
-        return response.body()
-    }
 
-    // Location endpoints!
+    // Location endpoints
 
-    // null filters are skipped, 404 means an empty page.
+    // Null filters are left out of the query.
     suspend fun searchLocations(
         name: String? = null,
         type: String? = null,
         dimension: String? = null,
         page: Int = 1,
-    ): LocationResponseDto {
-        val response = httpClient.get(LOCATION_ENDPOINT) {
+    ): LocationResponseDto =
+        search(LOCATION_ENDPOINT, empty = LocationResponseDto(info = PageInfoDto(), results = emptyList())) {
             parameter("name", name)
             parameter("type", type)
             parameter("dimension", dimension)
             parameter("page", page)
         }
-        if (response.status == HttpStatusCode.NotFound) {
-            return LocationResponseDto(info = PageInfoDto(), results = emptyList())
+
+    private suspend inline fun <reified T> get(url: String, block: HttpRequestBuilder.() -> Unit = {}): T =
+        httpClient.get(url) {
+            expectSuccess = true
+            block()
+        }.body()
+
+    // The API answers "no matches" with 404, which here means an empty page.
+    private suspend inline fun <reified T> search(url: String, empty: T, block: HttpRequestBuilder.() -> Unit): T =
+        try {
+            get(url, block)
+        } catch (e: ClientRequestException) {
+            if (e.response.status == HttpStatusCode.NotFound) empty else throw e
         }
-        return response.body()
+
+    private companion object {
+        const val BASE_URL = "https://rickandmortyapi.com/api"
+        const val EPISODE_ENDPOINT = "$BASE_URL/episode"
+        const val CHARACTER_ENDPOINT = "$BASE_URL/character"
+        const val LOCATION_ENDPOINT = "$BASE_URL/location"
     }
 }

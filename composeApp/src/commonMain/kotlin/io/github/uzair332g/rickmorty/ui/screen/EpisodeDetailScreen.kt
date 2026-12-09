@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.uzair332g.rickmorty.domain.model.Character
 import io.github.uzair332g.rickmorty.domain.model.CharacterStatus
+import io.github.uzair332g.rickmorty.domain.model.DataError
 import io.github.uzair332g.rickmorty.domain.model.Episode
 import io.github.uzair332g.rickmorty.domain.model.Location
 import io.github.uzair332g.rickmorty.generated.resources.Res
@@ -61,6 +62,7 @@ import io.github.uzair332g.rickmorty.ui.component.LoadingStateView
 import io.github.uzair332g.rickmorty.ui.component.PortalLoader
 import io.github.uzair332g.rickmorty.ui.component.StatusLabel
 import io.github.uzair332g.rickmorty.ui.component.label
+import io.github.uzair332g.rickmorty.ui.component.message
 import io.github.uzair332g.rickmorty.ui.theme.PreviewTheme
 import io.github.uzair332g.rickmorty.ui.theme.spacing
 import org.jetbrains.compose.resources.stringResource
@@ -119,7 +121,7 @@ fun EpisodeDetailScreen(
 
             is UIState.Error -> ErrorStateView(
                 title = stringResource(Res.string.error_unable_load_episode),
-                message = state.message,
+                message = state.error.message(),
                 onRetry = { viewModel.retry(episodeId) },
                 modifier = Modifier.padding(padding),
             )
@@ -181,7 +183,7 @@ private fun CharactersSection(
     characterCount: Int,
     characters: List<Character>?,
     isLoading: Boolean,
-    error: String?,
+    error: DataError?,
     onCharacterClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -218,7 +220,7 @@ private fun CharactersSection(
             ) { PortalLoader(size = EpisodeDetailDefaults.characterLoaderSize) }
 
             error != null -> Text(
-                text = error,
+                text = error.message(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
                 textAlign = TextAlign.Center,

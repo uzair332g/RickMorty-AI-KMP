@@ -2,6 +2,7 @@ package io.github.uzair332g.rickmorty.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.uzair332g.rickmorty.domain.model.toDataError
 import io.github.uzair332g.rickmorty.domain.usecase.GetEpisodeCharactersUseCase
 import io.github.uzair332g.rickmorty.domain.usecase.GetEpisodeDetailUseCase
 import io.github.uzair332g.rickmorty.presentation.model.EpisodeDetailData
@@ -46,17 +47,14 @@ class EpisodeDetailViewModel(
                             _uiState.value = UIState.Success(
                                 current.data.copy(
                                     isLoadingCharacters = false,
-                                    charactersError = throwable.message ?: "Failed to load characters",
+                                    charactersError = throwable.toDataError(),
                                 ),
                             )
                         },
                     )
                 },
                 onFailure = { throwable ->
-                    _uiState.value = UIState.Error(
-                        message = throwable.message ?: "Failed to load episode",
-                        throwable = throwable,
-                    )
+                    _uiState.value = UIState.Error(throwable.toDataError())
                 },
             )
         }

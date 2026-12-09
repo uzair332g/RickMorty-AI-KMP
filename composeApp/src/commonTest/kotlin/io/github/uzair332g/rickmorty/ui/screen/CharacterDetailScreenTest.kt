@@ -7,6 +7,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
+import io.github.uzair332g.rickmorty.domain.model.DataError
+import io.github.uzair332g.rickmorty.domain.model.DataException
 import io.github.uzair332g.rickmorty.domain.usecase.GetCharacterDetailUseCase
 import io.github.uzair332g.rickmorty.fakes.FakeCharacterRepository
 import io.github.uzair332g.rickmorty.fakes.testCharacter
@@ -60,7 +62,7 @@ class CharacterDetailScreenTest : UiTest() {
 
     @Test
     fun tryAgainAfterAnErrorLoadsTheCharacter() = runComposeUiTest {
-        repository.characterResult = Result.failure(Exception("No connection"))
+        repository.characterResult = Result.failure(DataException(DataError.NoConnection))
         showScreen()
 
         onNodeWithText(getString(Res.string.error_unable_load_character)).assertIsDisplayed()

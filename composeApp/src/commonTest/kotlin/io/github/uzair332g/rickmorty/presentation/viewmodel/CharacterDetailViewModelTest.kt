@@ -1,6 +1,8 @@
 package io.github.uzair332g.rickmorty.presentation.viewmodel
 
 import io.github.uzair332g.rickmorty.domain.model.Character
+import io.github.uzair332g.rickmorty.domain.model.DataError
+import io.github.uzair332g.rickmorty.domain.model.DataException
 import io.github.uzair332g.rickmorty.domain.usecase.GetCharacterDetailUseCase
 import io.github.uzair332g.rickmorty.fakes.FakeCharacterRepository
 import io.github.uzair332g.rickmorty.fakes.testCharacter
@@ -51,12 +53,12 @@ class CharacterDetailViewModelTest {
 
     @Test
     fun failureShowsError() = runTest {
-        repository.characterResult = Result.failure(RuntimeException("Not found"))
+        repository.characterResult = Result.failure(DataException(DataError.NotFound))
         val viewModel = createViewModel()
 
         viewModel.loadCharacter(1)
         advanceUntilIdle()
 
-        assertEquals("Not found", assertIs<UIState.Error>(viewModel.uiState.value).message)
+        assertEquals(UIState.Error(DataError.NotFound), viewModel.uiState.value)
     }
 }

@@ -8,17 +8,17 @@ import io.github.uzair332g.rickmorty.domain.repository.EpisodeRepository
 
 class DefaultEpisodeRepository(private val api: RickAndMortyApi) : EpisodeRepository {
 
-    override suspend fun getEpisodes(): Result<EpisodeResponse> = runCatching {
+    override suspend fun getEpisodes(): Result<EpisodeResponse> = dataResult {
         EpisodeResponse(
             episodes = api.getEpisodes().map { it.toDomain() },
         )
     }
 
-    override suspend fun getEpisode(id: Int): Result<Episode> = runCatching {
+    override suspend fun getEpisode(id: Int): Result<Episode> = dataResult {
         api.getEpisode(id).toDomain()
     }
 
-    override suspend fun searchEpisodes(name: String?, code: String?): Result<List<Episode>> = runCatching {
+    override suspend fun searchEpisodes(name: String?, code: String?): Result<List<Episode>> = dataResult {
         api.searchEpisodes(
             name = name?.takeIf { it.isNotBlank() },
             code = code?.takeIf { it.isNotBlank() },

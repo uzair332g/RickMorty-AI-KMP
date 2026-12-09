@@ -9,11 +9,11 @@ import io.github.uzair332g.rickmorty.domain.repository.CharacterRepository
 
 class DefaultCharacterRepository(private val api: RickAndMortyApi) : CharacterRepository {
 
-    override suspend fun getCharacter(id: Int): Result<Character> = runCatching {
+    override suspend fun getCharacter(id: Int): Result<Character> = dataResult {
         api.getCharacter(id).toDomain()
     }
 
-    override suspend fun getCharacters(ids: List<Int>): Result<List<Character>> = runCatching {
+    override suspend fun getCharacters(ids: List<Int>): Result<List<Character>> = dataResult {
         when {
             ids.isEmpty() -> emptyList()
             ids.size == 1 -> listOf(api.getCharacter(ids.first()).toDomain())
@@ -21,7 +21,7 @@ class DefaultCharacterRepository(private val api: RickAndMortyApi) : CharacterRe
         }
     }
 
-    override suspend fun searchCharacters(filter: CharacterFilter, page: Int): Result<CharacterPage> = runCatching {
+    override suspend fun searchCharacters(filter: CharacterFilter, page: Int): Result<CharacterPage> = dataResult {
         api.searchCharacters(
             name = filter.name?.takeIf { it.isNotBlank() },
             status = filter.status?.name?.lowercase(),

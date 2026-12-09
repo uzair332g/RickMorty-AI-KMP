@@ -8,7 +8,7 @@ import io.github.uzair332g.rickmorty.domain.repository.LocationRepository
 
 class DefaultLocationRepository(private val api: RickAndMortyApi) : LocationRepository {
 
-    override suspend fun searchLocations(filter: LocationFilter, page: Int): Result<LocationPage> = runCatching {
+    override suspend fun searchLocations(filter: LocationFilter, page: Int): Result<LocationPage> = dataResult {
         api.searchLocations(
             name = filter.name?.takeIf { it.isNotBlank() },
             type = filter.type?.takeIf { it.isNotBlank() },

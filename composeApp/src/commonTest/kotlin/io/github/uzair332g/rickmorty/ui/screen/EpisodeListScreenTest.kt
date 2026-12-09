@@ -7,6 +7,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
+import io.github.uzair332g.rickmorty.domain.model.DataError
+import io.github.uzair332g.rickmorty.domain.model.DataException
 import io.github.uzair332g.rickmorty.domain.model.EpisodeResponse
 import io.github.uzair332g.rickmorty.domain.usecase.GetEpisodesUseCase
 import io.github.uzair332g.rickmorty.fakes.FakeEpisodeRepository
@@ -17,6 +19,7 @@ import io.github.uzair332g.rickmorty.generated.resources.chat_title
 import io.github.uzair332g.rickmorty.generated.resources.content_description_loading
 import io.github.uzair332g.rickmorty.generated.resources.empty_no_episodes_found
 import io.github.uzair332g.rickmorty.generated.resources.episodes_count
+import io.github.uzair332g.rickmorty.generated.resources.error_no_connection
 import io.github.uzair332g.rickmorty.generated.resources.error_unable_load_episodes
 import io.github.uzair332g.rickmorty.generated.resources.label_episodes_seasons
 import io.github.uzair332g.rickmorty.generated.resources.season_title
@@ -115,11 +118,11 @@ class EpisodeListScreenTest : UiTest() {
 
     @Test
     fun tryAgainAfterAnErrorLoadsEpisodes() = runComposeUiTest {
-        repository.episodesResult = Result.failure(Exception("No connection"))
+        repository.episodesResult = Result.failure(DataException(DataError.NoConnection))
         showScreen()
 
         onNodeWithText(getString(Res.string.error_unable_load_episodes)).assertIsDisplayed()
-        onNodeWithText("No connection").assertIsDisplayed()
+        onNodeWithText(getString(Res.string.error_no_connection)).assertIsDisplayed()
 
         repository.episodesResult = episodes
         onNodeWithText(getString(Res.string.button_try_again)).performClick()

@@ -54,6 +54,7 @@ import io.github.uzair332g.rickmorty.presentation.viewmodel.CharacterDetailViewM
 import io.github.uzair332g.rickmorty.ui.component.ErrorStateView
 import io.github.uzair332g.rickmorty.ui.component.LoadingStateView
 import io.github.uzair332g.rickmorty.ui.component.StatusLabel
+import io.github.uzair332g.rickmorty.ui.component.message
 import io.github.uzair332g.rickmorty.ui.theme.PreviewTheme
 import io.github.uzair332g.rickmorty.ui.theme.spacing
 import org.jetbrains.compose.resources.pluralStringResource
@@ -109,7 +110,7 @@ fun CharacterDetailScreen(
 
             is UIState.Error -> ErrorStateView(
                 title = stringResource(Res.string.error_unable_load_character),
-                message = state.message,
+                message = state.error.message(),
                 onRetry = { viewModel.retry(characterId) },
                 modifier = Modifier.padding(padding),
             )

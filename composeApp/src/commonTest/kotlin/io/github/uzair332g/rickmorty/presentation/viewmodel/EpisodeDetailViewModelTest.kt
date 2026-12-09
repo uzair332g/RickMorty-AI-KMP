@@ -1,5 +1,7 @@
 package io.github.uzair332g.rickmorty.presentation.viewmodel
 
+import io.github.uzair332g.rickmorty.domain.model.DataError
+import io.github.uzair332g.rickmorty.domain.model.DataException
 import io.github.uzair332g.rickmorty.domain.usecase.GetEpisodeCharactersUseCase
 import io.github.uzair332g.rickmorty.domain.usecase.GetEpisodeDetailUseCase
 import io.github.uzair332g.rickmorty.fakes.FakeCharacterRepository
@@ -75,13 +77,13 @@ class EpisodeDetailViewModelTest {
 
     @Test
     fun episodeFailureShowsError() = runTest {
-        episodeRepository.episodeResult = Result.failure(RuntimeException("Not found"))
+        episodeRepository.episodeResult = Result.failure(DataException(DataError.NotFound))
         val viewModel = createViewModel()
 
         viewModel.loadEpisode(1)
         advanceUntilIdle()
 
-        assertEquals("Not found", assertIs<UIState.Error>(viewModel.uiState.value).message)
+        assertEquals(UIState.Error(DataError.NotFound), viewModel.uiState.value)
         assertTrue(characterRepository.requestedIdLists.isEmpty())
     }
 
@@ -89,7 +91,7 @@ class EpisodeDetailViewModelTest {
     fun characterFailureKeepsEpisodeAndShowsCharactersError() = runTest {
         val episode = testEpisode()
         episodeRepository.episodeResult = Result.success(episode)
-        characterRepository.charactersResult = Result.failure(RuntimeException("Timeout"))
+        characterRepository.charactersResult = Result.failure(DataException(DataError.NoConnection))
         val viewModel = createViewModel()
 
         viewModel.loadEpisode(1)
@@ -99,6 +101,6 @@ class EpisodeDetailViewModelTest {
         assertEquals(episode, data.episode)
         assertNull(data.characters)
         assertEquals(false, data.isLoadingCharacters)
-        assertEquals("Timeout", data.charactersError)
+        assertEquals(DataError.NoConnection, data.charactersError)
     }
 }

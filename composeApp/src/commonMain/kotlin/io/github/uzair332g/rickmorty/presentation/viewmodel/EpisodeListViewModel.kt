@@ -3,6 +3,7 @@ package io.github.uzair332g.rickmorty.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.uzair332g.rickmorty.domain.model.Episode
+import io.github.uzair332g.rickmorty.domain.model.toDataError
 import io.github.uzair332g.rickmorty.domain.usecase.GetEpisodesUseCase
 import io.github.uzair332g.rickmorty.presentation.model.EpisodeListData
 import io.github.uzair332g.rickmorty.presentation.model.UIState
@@ -29,10 +30,7 @@ class EpisodeListViewModel(private val getEpisodesUseCase: GetEpisodesUseCase) :
             _uiState.value = UIState.Loading(isRefreshing = isRefreshing)
 
             val response = getEpisodesUseCase().getOrElse { throwable ->
-                _uiState.value = UIState.Error(
-                    message = throwable.message ?: "Failed to load episodes",
-                    throwable = throwable,
-                )
+                _uiState.value = UIState.Error(throwable.toDataError())
                 return@launch
             }
 

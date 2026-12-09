@@ -70,6 +70,7 @@ import io.github.uzair332g.rickmorty.presentation.viewmodel.groupBySeason
 import io.github.uzair332g.rickmorty.ui.component.EmptyStateView
 import io.github.uzair332g.rickmorty.ui.component.ErrorStateView
 import io.github.uzair332g.rickmorty.ui.component.LoadingStateView
+import io.github.uzair332g.rickmorty.ui.component.message
 import io.github.uzair332g.rickmorty.ui.theme.OnPortalGreen
 import io.github.uzair332g.rickmorty.ui.theme.PortalGreen
 import io.github.uzair332g.rickmorty.ui.theme.PreviewTheme
@@ -157,7 +158,7 @@ private fun EpisodeListScreenContent(
 
                             is UIState.Error -> ErrorStateView(
                                 title = stringResource(Res.string.error_unable_load_episodes),
-                                message = uiState.message,
+                                message = uiState.error.message(),
                                 onRetry = onRetry,
                             )
                         }

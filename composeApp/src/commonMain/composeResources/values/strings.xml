@@ -4,6 +4,10 @@
     <string name="content_description_loading">Loading</string>
     <string name="button_try_again">Try Again</string>
     <string name="error_default_title">Something went wrong</string>
+    <string name="error_no_connection">Couldn’t reach the server. Check your connection and try again.</string>
+    <string name="error_not_found">This couldn’t be found. It may have been removed.</string>
+    <string name="error_server">The Rick and Morty API is having trouble. Try again in a moment.</string>
+    <string name="error_unknown">Something unexpected happened. Try again.</string>
     <string name="error_unable_load_episode">Unable to load episode</string>
     <string name="error_unable_load_episodes">Unable to load episodes</string>
     <string name="empty_no_episodes_found">No episodes found</string>
