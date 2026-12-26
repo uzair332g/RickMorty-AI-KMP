@@ -15,6 +15,7 @@ Screen tests use real ViewModels with fake repositories and a fake AI. Navigatio
 ## Screenshot tests
 
 Roborazzi captures the `@Preview`s in the `ui` package on all three platforms. Reference images are in `composeApp/screenshots/<debug|jvm|iosSimulatorArm64>`.
+Desktop and iOS comparisons allow up to 0.25% and 0.1% differing pixels respectively for minor rendering differences; Android comparisons remain exact.
 
 ```shell
 # Fails if the UI changed

@@ -160,6 +160,7 @@ roborazzi {
         enable = true
         packages = listOf("io.github.uzair332g.rickmorty.ui")
         includePrivatePreviews = true
+        testerQualifiedClassName = "io.github.uzair332g.rickmorty.ui.DesktopPreviewTester"
     }
     @OptIn(ExperimentalRoborazziApi::class)
     generateComposePreviewRobolectricTests {
