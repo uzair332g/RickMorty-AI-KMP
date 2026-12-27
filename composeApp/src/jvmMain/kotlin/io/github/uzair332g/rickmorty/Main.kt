@@ -10,7 +10,7 @@ fun main() {
     application {
         Window(
             onCloseRequest = ::exitApplication,
-            title = "RickMortyKMP",
+            title = "Rick & Morty AI",
         ) {
             App()
         }

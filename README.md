@@ -1,6 +1,6 @@
-# RickMortyKMP
+# RickMorty-AI-KMP
 
-[![CI](https://github.com/uzair332g/RickMortyKMP/actions/workflows/ci.yml/badge.svg)](https://github.com/uzair332g/RickMortyKMP/actions/workflows/ci.yml)
+[![CI](https://github.com/uzair332g/RickMorty-AI-KMP/actions/workflows/ci.yml/badge.svg)](https://github.com/uzair332g/RickMorty-AI-KMP/actions/workflows/ci.yml)
 
 One Kotlin codebase for **Android, iOS and desktop**, with an **AI chat that looks up its answers in a real API**. Ask "Which Ricks are dead?" and an AI agent finds out by calling the app's own Kotlin functions.
 
@@ -31,8 +31,8 @@ If a model is out of quota, down or too slow, the app asks the next one. The use
 The desktop app is the quickest way, and the chat works without an API key. You need JDK 17 or 21 and the Android SDK (installed with Android Studio; on the command line, set `ANDROID_HOME`).
 
 ```shell
-git clone https://github.com/uzair332g/RickMortyKMP.git
-cd RickMortyKMP
+git clone https://github.com/uzair332g/RickMorty-AI-KMP.git
+cd RickMorty-AI-KMP
 ./gradlew :composeApp:run
 ```
 
