@@ -2,24 +2,16 @@
 
 [![CI](https://github.com/uzair332g/RickMortyKMP/actions/workflows/ci.yml/badge.svg)](https://github.com/uzair332g/RickMortyKMP/actions/workflows/ci.yml)
 
-A Kotlin Multiplatform app for **Android, iOS and desktop** with one shared Compose UI and an **AI chat that looks up its answers in a real API**. Ask "Which Ricks are dead?" and an AI agent finds out by calling the app's own Kotlin functions.
+One Kotlin codebase for **Android, iOS and desktop**, with an **AI chat that looks up its answers in a real API**. Ask "Which Ricks are dead?" and an AI agent finds out by calling the app's own Kotlin functions.
 
 Built by **Uzair Ahmed** · [LinkedIn](https://www.linkedin.com/in/uzaira/) · [uzair332@gmail.com](mailto:uzair332@gmail.com)
 
-- One Kotlin codebase for three platforms: UI, ViewModels, data layer and AI agent
-- An AI agent with 6 typed tools and automatic fallback between models
-- A Ktor proxy on Google Cloud Run, so no API key ships in the app
-- 61 unit tests, 20 UI tests and 16 screenshot tests; none call a real AI model
+<img src="docs/screenshots/hero.png" width="100%" alt="The app on three platforms: Pilot episode details on Android, the episode list on desktop, and the AI chat naming three dead Ricks on iOS"/>
 
-| Desktop: AI chat | Desktop: episodes |
-| --- | --- |
-| <img src="docs/screenshots/desktop-chat.png" width="420" alt="AI chat on desktop answering which Ricks are dead, with a link to each character"/> | <img src="docs/screenshots/desktop-episodes.png" width="420" alt="Episodes grouped by season in a wide desktop window"/> |
-
-| Android: episodes | iOS: episode details | iOS: AI chat |
-| --- | --- | --- |
-| <img src="docs/screenshots/android-episodes.png" width="260" alt="Episodes grouped by season on Android"/> | <img src="docs/screenshots/ios-episode-detail.png" width="260" alt="Pilot episode on iOS with its 19 characters and their status"/> | <img src="docs/screenshots/ios-chat.png" width="260" alt="AI chat on iOS naming three dead Ricks, with a link to each character"/> |
-
-<sub>The real app with live data: desktop, an Android phone and the iOS simulator.</sub>
+- **Shared code:** UI, ViewModels, data layer and AI agent
+- **AI agent:** 6 typed tools and automatic fallback between models
+- **Backend:** a Ktor proxy on Google Cloud Run, so no API key ships in the app
+- **Tests:** 61 unit, 20 UI and 16 screenshot tests; none call a real AI model
 
 ## Try it
 

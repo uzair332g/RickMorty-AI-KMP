@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.RoborazziOptions
 import io.github.takahirom.roborazzi.captureRoboImage
 import io.github.uzair332g.rickmorty.ui.component.EmptyStateViewPreview
 import io.github.uzair332g.rickmorty.ui.component.ErrorStateViewPreview
@@ -65,7 +66,13 @@ class PreviewScreenshotTest {
             for ((systemTheme, suffix) in listOf(SystemTheme.Light to "Light", SystemTheme.Dark to "Dark")) {
                 theme = systemTheme
                 waitForIdle()
-                onRoot().captureRoboImage(this, filePath = "$name.$suffix.png")
+                onRoot().captureRoboImage(
+                    this,
+                    filePath = "$name.$suffix.png",
+                    roborazziOptions = RoborazziOptions(
+                        compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.001f),
+                    ),
+                )
             }
         }
 
