@@ -160,6 +160,9 @@ roborazzi {
         enable = true
         packages = listOf("io.github.uzair332g.rickmorty.ui")
         includePrivatePreviews = true
+        // Fixes the theme of light previews, see DesktopPreviewTester.
+        testerQualifiedClassName = "io.github.uzair332g.rickmorty.ui.DesktopPreviewTester"
+        useScanOptionParametersInTester = true
     }
     @OptIn(ExperimentalRoborazziApi::class)
     generateComposePreviewRobolectricTests {
