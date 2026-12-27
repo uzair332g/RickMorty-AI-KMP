@@ -3,10 +3,15 @@ package io.github.uzair332g.rickmorty.ui.screen
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.swipeDown
 import io.github.uzair332g.rickmorty.domain.model.DataError
 import io.github.uzair332g.rickmorty.domain.model.DataException
 import io.github.uzair332g.rickmorty.domain.model.EpisodeResponse
@@ -114,6 +119,20 @@ class EpisodeListScreenTest : UiTest() {
         showScreen()
 
         onNodeWithText(getString(Res.string.empty_no_episodes_found)).assertIsDisplayed()
+    }
+
+    @Test
+    fun failedPullToRefreshKeepsEpisodesAndShowsAMessage() = runComposeUiTest {
+        showScreen()
+
+        repository.episodesResult = Result.failure(DataException(DataError.NoConnection))
+        // The season title is outside the season's own row, so this matches only the whole list.
+        val seasonTitle = hasText(getString(Res.string.season_title, 1))
+        onNode(hasScrollToIndexAction() and hasAnyDescendant(seasonTitle)).performTouchInput { swipeDown() }
+
+        onNodeWithText(getString(Res.string.error_no_connection)).assertIsDisplayed()
+        onNodeWithText("Episode 1").assertIsDisplayed()
+        assertEquals(2, repository.getEpisodesCalls)
     }
 
     @Test

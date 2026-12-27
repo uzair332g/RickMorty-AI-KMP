@@ -68,23 +68,59 @@ class EpisodeListViewModelTest {
     }
 
     @Test
-    fun refreshShowsRefreshingStateAndReloads() = runTest {
+    fun refreshKeepsEpisodesVisibleAndReloads() = runTest {
+        val old = testEpisode(id = 1)
+        repository.episodesResult = Result.success(EpisodeResponse(listOf(old)))
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        val episode = testEpisode()
-        repository.episodesResult = Result.success(EpisodeResponse(listOf(episode)))
+        val new = testEpisode(id = 2)
+        repository.episodesResult = Result.success(EpisodeResponse(listOf(new)))
         repository.gate = CompletableDeferred()
         viewModel.refresh()
         runCurrent()
-        assertEquals(UIState.Loading(isRefreshing = true), viewModel.uiState.value)
+        val refreshing = EpisodeListData(mapOf(1 to listOf(old)), isRefreshing = true)
+        assertEquals(UIState.Success(refreshing), viewModel.uiState.value)
 
         repository.gate!!.complete(Unit)
         advanceUntilIdle()
 
         assertEquals(2, repository.getEpisodesCalls)
-        val data = assertIs<UIState.Success<EpisodeListData>>(viewModel.uiState.value).data
-        assertEquals(mapOf(1 to listOf(episode)), data.episodesBySeason)
+        assertEquals(UIState.Success(EpisodeListData(mapOf(1 to listOf(new)))), viewModel.uiState.value)
+    }
+
+    @Test
+    fun failedRefreshKeepsEpisodesAndReportsTheErrorOnce() = runTest {
+        val episode = testEpisode()
+        repository.episodesResult = Result.success(EpisodeResponse(listOf(episode)))
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        repository.episodesResult = Result.failure(DataException(DataError.NoConnection))
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        val loaded = EpisodeListData(mapOf(1 to listOf(episode)))
+        assertEquals(UIState.Success(loaded.copy(refreshError = DataError.NoConnection)), viewModel.uiState.value)
+
+        viewModel.onRefreshErrorShown()
+        assertEquals(UIState.Success(loaded), viewModel.uiState.value)
+    }
+
+    @Test
+    fun refreshWhileRefreshingIsIgnored() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        repository.gate = CompletableDeferred()
+        viewModel.refresh()
+        runCurrent()
+        viewModel.refresh()
+        runCurrent()
+        repository.gate!!.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(2, repository.getEpisodesCalls)
     }
 
     @Test

@@ -30,13 +30,17 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import io.github.uzair332g.rickmorty.domain.model.DataError
 import io.github.uzair332g.rickmorty.domain.model.Episode
 import io.github.uzair332g.rickmorty.generated.resources.Res
 import io.github.uzair332g.rickmorty.generated.resources.app_title
@@ -101,6 +106,7 @@ fun EpisodeListScreen(
         onEpisodeClick = onEpisodeClick,
         onAskClick = onAskClick,
         onRetry = viewModel::refresh,
+        onRefreshErrorShown = viewModel::onRefreshErrorShown,
     )
 }
 
@@ -111,12 +117,16 @@ private fun EpisodeListScreenContent(
     onEpisodeClick: (Int) -> Unit,
     onAskClick: () -> Unit,
     onRetry: () -> Unit,
+    onRefreshErrorShown: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
     val fabExpanded by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
 
+    val listData = (uiState as? UIState.Success)?.data
+
     Scaffold(
+        snackbarHost = { RefreshErrorSnackbar(error = listData?.refreshError, onShown = onRefreshErrorShown) },
         floatingActionButton = {
             val askLabel = stringResource(Res.string.chat_title)
             ExtendedFloatingActionButton(
@@ -131,7 +141,7 @@ private fun EpisodeListScreenContent(
         },
         modifier = modifier,
     ) { padding ->
-        val isRefreshing = (uiState as? UIState.Loading)?.isRefreshing == true
+        val isRefreshing = (uiState as? UIState.Loading)?.isRefreshing == true || listData?.isRefreshing == true
 
         PullToRefreshBox(
             isRefreshing = isRefreshing,
@@ -140,7 +150,7 @@ private fun EpisodeListScreenContent(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            val episodesBySeason = (uiState as? UIState.Success)?.data?.episodesBySeason
+            val episodesBySeason = listData?.episodesBySeason
             if (!episodesBySeason.isNullOrEmpty()) {
                 EpisodeList(episodesBySeason = episodesBySeason, listState = listState, onEpisodeClick = onEpisodeClick)
             } else {
@@ -167,6 +177,21 @@ private fun EpisodeListScreenContent(
             }
         }
     }
+}
+
+@Composable
+private fun RefreshErrorSnackbar(error: DataError?, onShown: () -> Unit) {
+    val hostState = remember { SnackbarHostState() }
+    val message = error?.message()
+    val currentOnShown by rememberUpdatedState(onShown)
+
+    LaunchedEffect(message) {
+        if (message != null) {
+            hostState.showSnackbar(message)
+            currentOnShown()
+        }
+    }
+    SnackbarHost(hostState)
 }
 
 @Composable
@@ -431,6 +456,7 @@ internal fun EpisodeListScreenPreview() {
             onEpisodeClick = {},
             onAskClick = {},
             onRetry = {},
+            onRefreshErrorShown = {},
         )
     }
 }
