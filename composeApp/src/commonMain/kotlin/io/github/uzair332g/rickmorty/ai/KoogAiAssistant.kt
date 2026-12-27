@@ -42,12 +42,15 @@ class KoogAiAssistant(
                 }
             },
         )
-        val answer = agent.run(agentInput(question, history))
+        val answer = agent.run(agentInput(question, history)).withoutBoldMarks()
         send(AssistantEvent.Answer(answer, seenLock.withLock { referencesIn(answer, seen) }))
     }.catch { error ->
         logger.warn { "Assistant request failed: ${error.toLogSummary()}" }
         emit(AssistantEvent.Failed(error.toAssistantError()))
     }
+
+    // Some models use bold text even when told not to, and the chat shows plain text.
+    private fun String.withoutBoldMarks(): String = replace("**", "")
 
     private fun agentInput(question: String, history: List<ChatTurn>): String {
         if (history.isEmpty()) return question
@@ -63,9 +66,11 @@ class KoogAiAssistant(
         val SYSTEM_PROMPT = """
             You answer questions about the Rick and Morty TV show.
             Use the tools to look up facts; never guess IDs, names or statuses.
-            Tools return at most 20 items; say so when "hasMore" is true.
+            Tools return at most 20 items. "totalCount" or "matchingCount" is the number of all matches.
+            If there are more than 5 matches, say how many there are and name 5 of them, unless the user wants more.
             Mention characters and episodes by their full name exactly as the tools return it.
             If a tool returns an "error", fix the arguments and try again, or explain the problem.
+            Never mention tools, field names or search limits in the answer.
             Keep answers short and friendly. Reply in plain text without markdown.
         """.trimIndent()
     }

@@ -57,12 +57,12 @@ private fun JsonObject.toReference(): EntityReference? {
  */
 fun referencesIn(answer: String, seen: Collection<EntityReference>): List<EntityReference> {
     val terms = seen.distinct()
-        .flatMap { reference -> reference.searchTerms().map { it.lowercase() to reference } }
+        .flatMap { reference -> reference.searchTerms().map { it.normalized() to reference } }
         .groupBy({ it.first }, { it.second })
         .mapNotNull { (term, references) -> references.distinct().singleOrNull()?.let { term to it } }
         .sortedByDescending { (term, _) -> term.length }
 
-    val text = answer.lowercase()
+    val text = answer.normalized()
     val taken = BooleanArray(text.length)
     val firstMention = mutableMapOf<EntityReference, Int>()
     for ((term, reference) in terms) {
@@ -71,6 +71,16 @@ fun referencesIn(answer: String, seen: Collection<EntityReference>): List<Entity
     }
     return firstMention.entries.sortedBy { it.value }.map { it.key }
 }
+
+// Models often write "Rick D-99" with a special hyphen or a curly apostrophe, which would break the match.
+private fun String.normalized(): String = lowercase()
+    .replace(SPECIAL_HYPHENS, "-")
+    .replace(CURLY_APOSTROPHES, "'")
+    .replace(SPECIAL_SPACES, " ")
+
+private val SPECIAL_HYPHENS = Regex("[\\u2010-\\u2013]")
+private val CURLY_APOSTROPHES = Regex("[\\u2018\\u2019]")
+private val SPECIAL_SPACES = Regex("[\\u00A0\\u202F]")
 
 // Start indexes of whole-word matches of [term] that don't overlap text already linked. Marks them as taken.
 private fun String.claimMatches(term: String, taken: BooleanArray): List<Int> {

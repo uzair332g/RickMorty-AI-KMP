@@ -20,7 +20,8 @@ class SearchCharactersTool(private val tools: MultiverseTools) :
     SimpleTool<SearchCharactersTool.Args>(
         argsType = typeToken<Args>(),
         name = "search_characters",
-        description = "Search Rick and Morty characters. All filters are optional and combined. Returns at most 20.",
+        description = "Search Rick and Morty characters. All filters are optional and combined. " +
+            "Returns at most 20 plus totalCount, the number of all matches.",
     ) {
     @Serializable
     data class Args(
@@ -73,7 +74,8 @@ class SearchLocationsTool(private val tools: MultiverseTools) :
     SimpleTool<SearchLocationsTool.Args>(
         argsType = typeToken<Args>(),
         name = "search_locations",
-        description = "Search locations (planets, stations, dimensions). All filters are optional. Returns at most 20.",
+        description = "Search locations (planets, stations, dimensions). All filters are optional. " +
+            "Returns at most 20 plus totalCount, the number of all matches.",
     ) {
     @Serializable
     data class Args(
@@ -92,7 +94,8 @@ class SearchEpisodesTool(private val tools: MultiverseTools) :
     SimpleTool<SearchEpisodesTool.Args>(
         argsType = typeToken<Args>(),
         name = "search_episodes",
-        description = "Search episodes by name and/or code. Returns at most 20.",
+        description = "Search episodes by name and/or code. Without filters it covers all episodes. " +
+            "Returns at most 20 plus totalCount, the number of all matches.",
     ) {
     @Serializable
     data class Args(

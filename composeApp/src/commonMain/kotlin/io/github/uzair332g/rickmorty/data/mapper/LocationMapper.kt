@@ -15,5 +15,6 @@ fun LocationDetailDto.toDomain(): LocationDetail = LocationDetail(
 
 fun LocationResponseDto.toDomain(): LocationPage = LocationPage(
     locations = results.map { it.toDomain() },
+    totalCount = info.count,
     nextPage = info.nextPageNumber(),
 )

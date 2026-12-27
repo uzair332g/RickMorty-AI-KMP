@@ -40,6 +40,7 @@ class MultiverseTools(
             onSuccess = { page ->
                 json.encodeToString(
                     CharacterSearchResult(
+                        totalCount = page.totalCount,
                         characters = page.characters.take(MAX_RESULTS).map { it.toSummary() },
                         hasMore = page.characters.size > MAX_RESULTS || page.nextPage != null,
                     ),
@@ -67,6 +68,7 @@ class MultiverseTools(
             onSuccess = { page ->
                 json.encodeToString(
                     LocationSearchResult(
+                        totalCount = page.totalCount,
                         locations = page.locations.take(MAX_RESULTS).map { it.toSummary() },
                         hasMore = page.locations.size > MAX_RESULTS || page.nextPage != null,
                     ),
@@ -78,11 +80,13 @@ class MultiverseTools(
     // code like "S02" (whole season) or "S02E01" (one episode).
     suspend fun searchEpisodes(name: String? = null, code: String? = null): String =
         searchEpisodesUseCase(name, code).fold(
-            onSuccess = { episodes ->
+            onSuccess = { page ->
+                val episodes = page.episodes.take(MAX_RESULTS)
                 json.encodeToString(
                     EpisodeSearchResult(
-                        episodes = episodes.take(MAX_RESULTS).map { it.toSummary() },
-                        hasMore = episodes.size > MAX_RESULTS,
+                        totalCount = page.totalCount,
+                        episodes = episodes.map { it.toSummary() },
+                        hasMore = page.totalCount > episodes.size,
                     ),
                 )
             },
@@ -100,7 +104,7 @@ class MultiverseTools(
         }
         val episodes = searchEpisodesUseCase(code = code).getOrElse {
             return errorJson(it.message ?: "Episode search failed")
-        }
+        }.episodes
         if (episodes.isEmpty()) return errorJson("No episodes found for $code.")
 
         val ids = episodes.flatMap { it.characters.idsFromUrls() }.distinct()
@@ -141,7 +145,11 @@ private data class SeasonCharactersResult(
 )
 
 @Serializable
-private data class CharacterSearchResult(val characters: List<CharacterSummary>, val hasMore: Boolean)
+private data class CharacterSearchResult(
+    val totalCount: Int,
+    val characters: List<CharacterSummary>,
+    val hasMore: Boolean,
+)
 
 @Serializable
 private data class CharacterSummary(
@@ -160,7 +168,7 @@ private data class CharacterSummary(
 private data class ToolError(val error: String)
 
 @Serializable
-private data class LocationSearchResult(val locations: List<LocationSummary>, val hasMore: Boolean)
+private data class LocationSearchResult(val totalCount: Int, val locations: List<LocationSummary>, val hasMore: Boolean)
 
 @Serializable
 private data class LocationSummary(
@@ -173,7 +181,7 @@ private data class LocationSummary(
 )
 
 @Serializable
-private data class EpisodeSearchResult(val episodes: List<EpisodeSummary>, val hasMore: Boolean)
+private data class EpisodeSearchResult(val totalCount: Int, val episodes: List<EpisodeSummary>, val hasMore: Boolean)
 
 @Serializable
 private data class EpisodeSummary(

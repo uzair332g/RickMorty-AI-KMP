@@ -28,5 +28,6 @@ fun CharacterDto.toDomain(): Character = Character(
 
 fun CharacterResponseDto.toDomain(): CharacterPage = CharacterPage(
     characters = results.map { it.toDomain() },
+    totalCount = info.count,
     nextPage = info.nextPageNumber(),
 )

@@ -3,6 +3,7 @@ package io.github.uzair332g.rickmorty.ai
 import io.github.uzair332g.rickmorty.domain.model.CharacterFilter
 import io.github.uzair332g.rickmorty.domain.model.CharacterPage
 import io.github.uzair332g.rickmorty.domain.model.CharacterStatus
+import io.github.uzair332g.rickmorty.domain.model.EpisodePage
 import io.github.uzair332g.rickmorty.domain.model.LocationDetail
 import io.github.uzair332g.rickmorty.domain.model.LocationFilter
 import io.github.uzair332g.rickmorty.domain.model.LocationPage
@@ -25,6 +26,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class MultiverseToolsTest {
@@ -42,7 +44,8 @@ class MultiverseToolsTest {
 
     @Test
     fun searchCharactersMapsArgumentsAndCapsResults() = runTest {
-        repository.searchResult = Result.success(CharacterPage((1..25).map(::testCharacter), nextPage = null))
+        repository.searchResult =
+            Result.success(CharacterPage((1..25).map(::testCharacter), totalCount = 54, nextPage = 2))
 
         val result = Json.parseToJsonElement(tools.searchCharacters(name = "rick", status = "DEAD")).jsonObject
 
@@ -52,6 +55,7 @@ class MultiverseToolsTest {
         )
         val characters = result.getValue("characters").jsonArray
         assertEquals(20, characters.size)
+        assertEquals(54, result.getValue("totalCount").jsonPrimitive.int)
         assertEquals(1, characters.first().jsonObject.getValue("id").jsonPrimitive.int)
         assertTrue(result.getValue("hasMore").jsonPrimitive.boolean)
     }
@@ -88,6 +92,7 @@ class MultiverseToolsTest {
                         ),
                     ),
                 ),
+                totalCount = 1,
                 nextPage = null,
             ),
         )
@@ -102,8 +107,12 @@ class MultiverseToolsTest {
 
     @Test
     fun searchEpisodesByCodeReturnsCharacterIds() = runTest {
-        episodeRepository.searchResult =
-            Result.success(listOf(testEpisode(id = 12, episodeCode = "S02E01", characterIds = listOf(1, 2))))
+        episodeRepository.searchResult = Result.success(
+            EpisodePage(
+                listOf(testEpisode(id = 12, episodeCode = "S02E01", characterIds = listOf(1, 2))),
+                totalCount = 1,
+            ),
+        )
 
         val result = Json.parseToJsonElement(tools.searchEpisodes(code = "S02")).jsonObject
 
@@ -111,14 +120,31 @@ class MultiverseToolsTest {
         val episode = result.getValue("episodes").jsonArray.single().jsonObject
         assertEquals("S02E01", episode.getValue("code").jsonPrimitive.content)
         assertEquals(listOf(1, 2), episode.getValue("characterIds").jsonArray.map { it.jsonPrimitive.int })
+        assertFalse(result.getValue("hasMore").jsonPrimitive.boolean)
+    }
+
+    // The API sends 20 episodes per page, so a full first page must not look like all of them.
+    @Test
+    fun searchEpisodesReportsTotalWhenThereAreMorePages() = runTest {
+        episodeRepository.searchResult =
+            Result.success(EpisodePage((1..20).map { testEpisode(id = it) }, totalCount = 51))
+
+        val result = Json.parseToJsonElement(tools.searchEpisodes()).jsonObject
+
+        assertEquals(20, result.getValue("episodes").jsonArray.size)
+        assertEquals(51, result.getValue("totalCount").jsonPrimitive.int)
+        assertTrue(result.getValue("hasMore").jsonPrimitive.boolean)
     }
 
     @Test
     fun charactersInSeasonFetchesAllEpisodeCharactersInOneBatchAndFiltersByStatus() = runTest {
         episodeRepository.searchResult = Result.success(
-            listOf(
-                testEpisode(id = 12, episodeCode = "S02E01", characterIds = listOf(1, 2)),
-                testEpisode(id = 13, episodeCode = "S02E02", characterIds = listOf(2, 3)),
+            EpisodePage(
+                listOf(
+                    testEpisode(id = 12, episodeCode = "S02E01", characterIds = listOf(1, 2)),
+                    testEpisode(id = 13, episodeCode = "S02E02", characterIds = listOf(2, 3)),
+                ),
+                totalCount = 2,
             ),
         )
         repository.charactersResult = Result.success(

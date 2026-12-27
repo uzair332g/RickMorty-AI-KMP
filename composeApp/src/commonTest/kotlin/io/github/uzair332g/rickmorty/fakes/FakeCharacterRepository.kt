@@ -10,7 +10,8 @@ class FakeCharacterRepository : CharacterRepository {
 
     var charactersResult: Result<List<Character>> = Result.success(emptyList())
     var characterResult: Result<Character> = Result.failure(IllegalStateException("characterResult not set"))
-    var searchResult: Result<CharacterPage> = Result.success(CharacterPage(emptyList(), nextPage = null))
+    var searchResult: Result<CharacterPage> =
+        Result.success(CharacterPage(emptyList(), totalCount = 0, nextPage = null))
 
     var gate: CompletableDeferred<Unit>? = null
 

@@ -4,14 +4,27 @@
 
 One Kotlin codebase for **Android, iOS and desktop**, with an **AI chat that looks up its answers in a real API**. Ask "Which Ricks are dead?" and an AI agent finds out by calling the app's own Kotlin functions.
 
-Built by **Uzair Ahmed** · [LinkedIn](https://www.linkedin.com/in/uzaira/) · [uzair332@gmail.com](mailto:uzair332@gmail.com)
+[LinkedIn](https://www.linkedin.com/in/uzaira/) · [uzair332@gmail.com](mailto:uzair332@gmail.com)
 
 <img src="docs/screenshots/hero.png" width="100%" alt="The app on three platforms: Pilot episode details on Android, the episode list on desktop, and the AI chat naming three dead Ricks on iOS"/>
 
 - **Shared code:** UI, ViewModels, data layer and AI agent
 - **AI agent:** 6 typed tools and automatic fallback between models
 - **Backend:** a Ktor proxy on Google Cloud Run, so no API key ships in the app
-- **Tests:** 61 unit, 20 UI and 16 screenshot tests; none call a real AI model
+- **Tests:** 64 unit, 20 UI and 16 screenshot tests; none call a real AI model
+
+## How the AI chat works
+
+<p align="center">
+  <img src="docs/RickMorty-chat-demo.gif" width="280" alt="Asking for 5 dead Ricks on Android: the agent searches characters, answers with links, and a tap opens Adjudicator Rick"/>
+</p>
+
+1. The app sends the question to a model through the proxy, which adds the API key.
+2. The model is instructed to look facts up, so it asks the app to run a tool, such as a search for characters named "Rick" with the status "dead".
+3. The app runs that search through the same data layer as its other screens.
+4. The model writes the answer from the result. The app links characters and episodes only if a tool actually returned them, so a link can't point to something the model invented.
+
+If a model is out of quota, down or too slow, the app asks the next one. The user sees live progress, can stop or retry, and gets a specific message for each type of error.
 
 ## Try it
 
@@ -27,15 +40,6 @@ cd RickMortyKMP
 - **iOS** (needs a Mac with Xcode): open `iosApp/iosApp.xcodeproj` and run it on a simulator
 
 The chat uses a free AI plan shared by everyone who tries the app. If the daily limit is used up, try again the next day or [use your own key](#use-your-own-ai-key). The first question can take a few seconds longer while the server starts.
-
-## How the AI chat works
-
-1. The app sends the question to a model through the proxy, which adds the API key.
-2. The model is instructed to look facts up, so it asks the app to run a tool, such as a search for characters named "Rick" with the status "dead".
-3. The app runs that search through the same data layer as its other screens.
-4. The model writes the answer from the result. The app links characters and episodes only if a tool actually returned them, so a link can't point to something the model invented.
-
-If a model is out of quota, down or too slow, the app asks the next one. The user sees live progress, can stop or retry, and gets a specific message for each type of error.
 
 ## Engineering decisions
 
@@ -76,18 +80,12 @@ server/                      AI proxy, a separate Ktor project
 ## Tests
 
 ```shell
-./gradlew :composeApp:jvmTest       # unit, UI and screenshot-render tests on desktop
+./gradlew :composeApp:jvmTest       # unit and UI tests on desktop
 ./gradlew -p server test            # proxy tests
 ./gradlew spotlessCheck detekt      # static analysis
 ```
 
 GitHub Actions runs the tests for Android, iOS and desktop on every pull request and every push to `main`. See [docs/testing.md](docs/testing.md) for running each platform and updating the reference screenshots.
-
-## Limitations and next steps
-
-- Answers appear all at once; streaming is a possible next step
-- No offline cache yet
-- The proxy's daily limits are kept in memory, so they reset when the server restarts
 
 ## Use your own AI key
 
@@ -103,4 +101,4 @@ The empty `AI_PROXY_URL=` turns the proxy off. Your keys are then compiled into 
 
 ## Credits
 
-Data and images come from the public [Rick and Morty API](https://rickandmortyapi.com/). This is an unofficial fan project for learning and portfolio use. Rick and Morty belongs to its respective owners.
+Data and images come from the public [Rick and Morty API](https://rickandmortyapi.com/). This is an unofficial fan project. Rick and Morty belongs to its respective owners.
