@@ -32,8 +32,9 @@ internal fun Throwable.toAssistantError(): AssistantError {
 private fun Throwable.isTimeout(): Boolean =
     this is HttpRequestTimeoutException || this is SocketTimeoutException || this is ConnectTimeoutException
 
-// Matches "key=..." in URLs and "api_key:..." in Google error bodies.
-private val SECRET_PARAM = Regex("""(?i)\b(key|api_key|apikey|access_token)([=:])[^&\s\]"',]+""")
+// Matches "key=..." in URLs and "api_key:..." in Google error bodies, also with spaces or JSON quotes.
+private val SECRET_PARAM =
+    Regex("""(?i)\b(key|api_key|apikey|access_token)(["']?[ \t]*[=:][ \t]*["']?)[^&\s\]"',]+""")
 private val WHITESPACE = Regex("""\s+""")
 
 // The cause chain as one line for logs, with secrets masked. Used instead of the raw exception,

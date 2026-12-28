@@ -55,4 +55,20 @@ class AssistantErrorMappingTest {
         assertTrue("api_key:***" in summary, summary)
         assertFalse("\n" in summary, summary)
     }
+
+    @Test
+    fun logSummaryMasksKeysWrittenWithSpacesOrQuotes() {
+        val bodies = mapOf(
+            "api_key: SECRET123" to "api_key: ***",
+            "x-goog-api-key: SECRET123" to "x-goog-api-key: ***",
+            """{"api_key": "SECRET123"}""" to """{"api_key": "***"}""",
+        )
+
+        bodies.forEach { (body, masked) ->
+            val summary = httpError(403, body).toLogSummary()
+
+            assertFalse("SECRET123" in summary, summary)
+            assertTrue(masked in summary, summary)
+        }
+    }
 }
