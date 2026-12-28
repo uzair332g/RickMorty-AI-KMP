@@ -106,7 +106,7 @@ fun EpisodeListScreen(
         onEpisodeClick = onEpisodeClick,
         onAskClick = onAskClick,
         onRetry = viewModel::refresh,
-        onRefreshErrorShown = viewModel::onRefreshErrorShown,
+        onRefreshErrorDisplay = viewModel::onRefreshErrorShown,
     )
 }
 
@@ -117,7 +117,7 @@ private fun EpisodeListScreenContent(
     onEpisodeClick: (Int) -> Unit,
     onAskClick: () -> Unit,
     onRetry: () -> Unit,
-    onRefreshErrorShown: () -> Unit,
+    onRefreshErrorDisplay: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -126,7 +126,7 @@ private fun EpisodeListScreenContent(
     val listData = (uiState as? UIState.Success)?.data
 
     Scaffold(
-        snackbarHost = { RefreshErrorSnackbar(error = listData?.refreshError, onShown = onRefreshErrorShown) },
+        snackbarHost = { RefreshErrorSnackbar(error = listData?.refreshError, onDisplay = onRefreshErrorDisplay) },
         floatingActionButton = {
             val askLabel = stringResource(Res.string.chat_title)
             ExtendedFloatingActionButton(
@@ -180,15 +180,15 @@ private fun EpisodeListScreenContent(
 }
 
 @Composable
-private fun RefreshErrorSnackbar(error: DataError?, onShown: () -> Unit) {
+private fun RefreshErrorSnackbar(error: DataError?, onDisplay: () -> Unit) {
     val hostState = remember { SnackbarHostState() }
     val message = error?.message()
-    val currentOnShown by rememberUpdatedState(onShown)
+    val currentOnDisplay by rememberUpdatedState(onDisplay)
 
     LaunchedEffect(message) {
         if (message != null) {
             hostState.showSnackbar(message)
-            currentOnShown()
+            currentOnDisplay()
         }
     }
     SnackbarHost(hostState)
@@ -456,7 +456,7 @@ internal fun EpisodeListScreenPreview() {
             onEpisodeClick = {},
             onAskClick = {},
             onRetry = {},
-            onRefreshErrorShown = {},
+            onRefreshErrorDisplay = {},
         )
     }
 }
