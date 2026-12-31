@@ -81,4 +81,13 @@ class EntityReferenceTest {
         )
         assertEquals(emptyList(), entitiesInToolResult(tools.searchCharacters(status = "zombie")))
     }
+
+    @Test
+    fun referencesByIdKeepOnlyEntitiesThatToolsReturned() {
+        val rick = EntityReference.Character(1, "Rick Sanchez")
+        val pilot = EntityReference.Episode(1, "Pilot", "S01E01")
+        val seen = listOf(rick, pilot, EntityReference.Character(2, "Morty Smith"))
+
+        assertEquals(listOf(rick, pilot), referencesById(listOf(1, 1, 99), listOf(1, 42), seen))
+    }
 }

@@ -23,7 +23,7 @@ class FallbackAiAssistantTest {
     }
 
     @Test
-    fun switchesOnProviderProblemsAndHidesTheFirstFailure() = runTest {
+    fun switchesOnProviderProblemsAndReplacesTheFirstFailureWithASwitch() = runTest {
         val history = listOf(ChatTurn("Hi", "Hello"))
         second.events = listOf(answer)
 
@@ -31,7 +31,7 @@ class FallbackAiAssistantTest {
             first.events = listOf(AssistantEvent.ToolCalled("get_character"), AssistantEvent.Failed(error))
 
             assertEquals(
-                listOf(AssistantEvent.ToolCalled("get_character"), answer),
+                listOf(AssistantEvent.ToolCalled("get_character"), AssistantEvent.SwitchedModel, answer),
                 assistant.ask("Is Rick alive?", history).toList(),
                 "$error",
             )
@@ -56,7 +56,7 @@ class FallbackAiAssistantTest {
         second.events = listOf(AssistantEvent.Failed(AssistantError.Timeout))
 
         assertEquals(
-            listOf<AssistantEvent>(AssistantEvent.Failed(AssistantError.Timeout)),
+            listOf(AssistantEvent.SwitchedModel, AssistantEvent.Failed(AssistantError.Timeout)),
             assistant.ask("Hi").toList(),
         )
     }

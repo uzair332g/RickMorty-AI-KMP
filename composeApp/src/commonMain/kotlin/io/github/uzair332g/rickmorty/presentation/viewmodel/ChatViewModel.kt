@@ -24,6 +24,10 @@ class ChatViewModel(private val assistant: AiAssistant) : ViewModel() {
 
     private var askJob: Job? = null
 
+    init {
+        viewModelScope.launch { assistant.warmUp() }
+    }
+
     fun send(question: String) {
         val text = question.trim()
         if (text.isEmpty() || _uiState.value.isThinking) return
@@ -46,6 +50,8 @@ class ChatViewModel(private val assistant: AiAssistant) : ViewModel() {
             assistant.ask(text, history.toList()).collect { event ->
                 when (event) {
                     is AssistantEvent.ToolCalled -> _uiState.update { it.copy(currentTool = event.tool) }
+
+                    AssistantEvent.SwitchedModel -> _uiState.update { it.copy(currentTool = null) }
 
                     is AssistantEvent.Answer -> {
                         history += ChatTurn(text, event.text)

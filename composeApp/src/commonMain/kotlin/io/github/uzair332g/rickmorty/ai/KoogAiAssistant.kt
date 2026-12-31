@@ -1,8 +1,10 @@
 package io.github.uzair332g.rickmorty.ai
 
 import ai.koog.agents.core.agent.AIAgent
+import ai.koog.agents.core.agent.config.AIAgentConfig
 import ai.koog.agents.core.tools.ToolRegistry
 import ai.koog.agents.features.eventHandler.feature.EventHandler
+import ai.koog.prompt.dsl.prompt
 import ai.koog.prompt.executor.model.PromptExecutor
 import ai.koog.prompt.llm.LLModel
 import ai.koog.serialization.JSONPrimitive
@@ -19,7 +21,10 @@ class KoogAiAssistant(
     private val executor: PromptExecutor,
     private val model: LLModel,
     private val toolRegistry: ToolRegistry,
+    private val onWarmUp: suspend () -> Unit = {},
 ) : AiAssistant {
+
+    override suspend fun warmUp() = onWarmUp()
 
     override fun ask(question: String, history: List<ChatTurn>): Flow<AssistantEvent> = channelFlow<AssistantEvent> {
         // Everything the tools returned during this run; only these can become links in the answer.
@@ -27,13 +32,18 @@ class KoogAiAssistant(
         val seenLock = Mutex()
         val agent = AIAgent(
             promptExecutor = executor,
-            llmModel = model,
-            toolRegistry = toolRegistry,
-            systemPrompt = SYSTEM_PROMPT,
-            maxIterations = MAX_ITERATIONS,
+            agentConfig = AIAgentConfig(
+                prompt = conversation(history),
+                model = model,
+                maxAgentIterations = MAX_ITERATIONS,
+            ),
+            strategy = answerStrategy(),
+            toolRegistry = toolRegistry + ToolRegistry { tool(GiveAnswerTool) },
             installFeatures = {
                 install(EventHandler) {
-                    onToolCallStarting { send(AssistantEvent.ToolCalled(it.toolName)) }
+                    onToolCallStarting {
+                        if (it.toolName != GiveAnswerTool.name) send(AssistantEvent.ToolCalled(it.toolName))
+                    }
                     onToolCallCompleted { event ->
                         val result = (event.toolResult as? JSONPrimitive)?.contentOrNull ?: return@onToolCallCompleted
                         val entities = entitiesInToolResult(result)
@@ -42,8 +52,23 @@ class KoogAiAssistant(
                 }
             },
         )
-        val answer = agent.run(agentInput(question, history)).withoutBoldMarks()
-        send(AssistantEvent.Answer(answer, seenLock.withLock { referencesIn(answer, seen) }))
+        val reply = agent.run(question)
+        val seenEntities = seenLock.withLock { seen.toList() }
+        val answer = when (reply) {
+            is AgentReply.Structured -> {
+                val text = reply.answer.text.withoutBoldMarks()
+                // Models sometimes leave out an ID they named, so names fill the gaps. Both only use tool results.
+                val byId = referencesById(reply.answer.characterIds, reply.answer.episodeIds, seenEntities)
+                AssistantEvent.Answer(text, (byId + referencesIn(text, seenEntities)).distinct())
+            }
+
+            // A model that ignored give_answer: links are found by matching names instead.
+            is AgentReply.Text -> {
+                val text = reply.text.withoutBoldMarks()
+                AssistantEvent.Answer(text, referencesIn(text, seenEntities))
+            }
+        }
+        send(answer)
     }.catch { error ->
         logger.warn { "Assistant request failed: ${error.toLogSummary()}" }
         emit(AssistantEvent.Failed(error.toAssistantError()))
@@ -52,12 +77,14 @@ class KoogAiAssistant(
     // Some models use bold text even when told not to, and the chat shows plain text.
     private fun String.withoutBoldMarks(): String = replace("**", "")
 
-    private fun agentInput(question: String, history: List<ChatTurn>): String {
-        if (history.isEmpty()) return question
-        val earlier = history.takeLast(MAX_HISTORY_TURNS).joinToString("\n") {
-            "User: ${it.question}\nAssistant: ${it.answer}"
+    // Earlier turns go in as real user and assistant messages, so the model can tell them apart from the
+    // new question, and text from an earlier answer can't pose as instructions from the user.
+    private fun conversation(history: List<ChatTurn>) = prompt("chat") {
+        system(SYSTEM_PROMPT)
+        history.takeLast(MAX_HISTORY_TURNS).forEach { turn ->
+            user(turn.question)
+            assistant(turn.answer)
         }
-        return "Earlier conversation:\n$earlier\n\nNew question: $question"
     }
 
     private companion object {
@@ -70,8 +97,9 @@ class KoogAiAssistant(
             If there are more than 5 matches, say how many there are and name 5 of them, unless the user wants more.
             Mention characters and episodes by their full name exactly as the tools return it.
             If a tool returns an "error", fix the arguments and try again, or explain the problem.
-            Never mention tools, field names or search limits in the answer.
-            Keep answers short and friendly. Reply in plain text without markdown.
+            Never mention tools, IDs, field names or search limits in the answer.
+            Keep answers short and friendly, in plain text without markdown.
+            When you are done, call give_answer once with the answer and the IDs of the characters and episodes it names.
         """.trimIndent()
     }
 }

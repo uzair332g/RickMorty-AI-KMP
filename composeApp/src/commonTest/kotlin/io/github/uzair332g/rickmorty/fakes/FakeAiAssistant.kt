@@ -16,10 +16,16 @@ class FakeAiAssistant : AiAssistant {
 
     val requests = mutableListOf<Pair<String, List<ChatTurn>>>()
 
+    var warmUps = 0
+
+    override suspend fun warmUp() {
+        warmUps++
+    }
+
     override fun ask(question: String, history: List<ChatTurn>): Flow<AssistantEvent> = flow {
         requests += question to history
         events.forEach { event ->
-            if (event !is AssistantEvent.ToolCalled) gate?.await()
+            if (event is AssistantEvent.Answer || event is AssistantEvent.Failed) gate?.await()
             emit(event)
         }
     }

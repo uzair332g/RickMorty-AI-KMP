@@ -68,6 +68,21 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun wakesTheAssistantWhenTheChatOpensAndClearsProgressWhenTheModelChanges() = runTest {
+        assistant.events = listOf(AssistantEvent.ToolCalled("search_characters"), AssistantEvent.SwitchedModel)
+        assistant.gate = CompletableDeferred()
+        val viewModel = ChatViewModel(assistant)
+        runCurrent()
+        assertEquals(1, assistant.warmUps)
+
+        viewModel.send("Is Rick alive?")
+        runCurrent()
+
+        assertEquals(null, viewModel.uiState.value.currentTool)
+        assertEquals(true, viewModel.uiState.value.isThinking)
+    }
+
+    @Test
     fun onlyAnsweredTurnsAreSentAsHistory() = runTest {
         val viewModel = ChatViewModel(assistant)
         assistant.events = listOf(AssistantEvent.Answer("Yes."))

@@ -14,6 +14,9 @@ class FallbackAiAssistant(private val assistants: List<AiAssistant>) : AiAssista
         require(assistants.isNotEmpty()) { "At least one assistant is required" }
     }
 
+    // The models share one server, so waking it once is enough.
+    override suspend fun warmUp() = assistants.first().warmUp()
+
     override fun ask(question: String, history: List<ChatTurn>): Flow<AssistantEvent> = flow {
         for ((index, assistant) in assistants.withIndex()) {
             var failure: AssistantEvent.Failed? = null
@@ -26,6 +29,7 @@ class FallbackAiAssistant(private val assistants: List<AiAssistant>) : AiAssista
                 return@flow
             }
             logger.info { "Assistant ${index + 1} failed with ${failed.error}, trying the next one" }
+            emit(AssistantEvent.SwitchedModel)
         }
     }
 

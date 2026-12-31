@@ -11,7 +11,7 @@ One Kotlin codebase for **Android, iOS and desktop**, with an **AI chat that loo
 - **Shared code:** UI, ViewModels, data layer and AI agent
 - **AI agent:** 6 typed tools and automatic fallback between models
 - **Backend:** a Ktor proxy on Google Cloud Run, so no API key ships in the app
-- **Tests:** 71 unit, 21 UI and 16 screenshot tests on each platform; none call a real AI model
+- **Tests:** 75 unit, 22 UI and 16 screenshot tests on each platform; none call a real AI model
 
 ## By the numbers
 
@@ -62,9 +62,11 @@ The agent's tools call the same use cases as the screens, so an AI answer and th
 1. The app sends the question to a model through the proxy, which adds the API key.
 2. The model is instructed to look facts up, so it asks the app to run a tool, such as a search for characters named "Rick" with the status "dead".
 3. The app runs that search through the same data layer as its other screens.
-4. The model writes the answer from the result. The app links characters and episodes only if a tool actually returned them, so a link can't point to something the model invented.
+4. The model finishes by calling a `give_answer` tool with the answer and the IDs of the characters and episodes it names. The app links only IDs that a tool actually returned, so a link can't point to something the model invented.
 
-If a model is out of quota, down or too slow, the app asks the next one. The user sees live progress, can stop or retry, and gets a specific message for each type of error.
+Earlier turns are sent as separate user and assistant messages, so follow-up questions like "Which of them appears most?" work.
+
+If a model is out of quota, down or too slow, the app asks the next one. The user sees live progress, can stop or retry, and gets a specific message for each type of error. Opening the chat wakes the proxy, so the first question doesn't wait for it to start.
 
 ## Try it
 
@@ -96,6 +98,8 @@ The chat uses a free AI plan shared by everyone who tries the app. If the daily 
 **A public proxy with limits on abuse and cost.** The [server](server/README.md) accepts only the app's models, a single answer per call and at most 4,096 output tokens. It limits request size, calls per minute and calls per day, and never passes on provider error texts, which can contain a key. It doesn't fix the prompt on the server, so the limits cap what misuse can cost rather than prevent it.
 
 **A release build that is shrunk and quiet.** R8 cut the APK from 20.7 MB to 3.6 MB; I checked the shrunk build on an emulator, including a full AI answer. Request logging runs only in debug builds, and all HTTP clients share one connection pool.
+
+**Structured answers despite a provider limit.** Groq can't combine a JSON response format with tool calls, so the model ends each question by calling a `give_answer` tool. Its arguments carry the text and the IDs to link, with no extra request. If a model replies in plain text instead, the app falls back to matching names.
 
 **AI code that can be tested.** The tools are plain Kotlin and run against fake repositories, the agent runs with a scripted mock model, and the proxy tests start a real server with only the AI providers mocked.
 
@@ -154,7 +158,6 @@ Debug builds, and the desktop app started with `./gradlew :composeApp:run`, log 
 
 - **AI quality evaluation.** Tests cover the agent with a scripted model. Next: a set of real questions run against the live models, scoring tool choice and grounding.
 - **Streaming answers.** Answers arrive in 1–2 s with live progress per tool call, so streaming was left for later; longer answers would benefit from it.
-- **Structured AI output.** Links are matched against data the tools returned. Having the model return the IDs directly would make this simpler and stricter.
 - **Offline cache.** Data is loaded fresh each time; SQLDelight would add an offline episode list and saved chats.
 
 ## License

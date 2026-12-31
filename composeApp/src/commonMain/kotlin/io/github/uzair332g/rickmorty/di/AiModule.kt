@@ -19,6 +19,7 @@ import io.github.uzair332g.rickmorty.ai.MissingKeyAiAssistant
 import io.github.uzair332g.rickmorty.ai.MultiverseTools
 import io.github.uzair332g.rickmorty.ai.multiverseToolRegistry
 import io.ktor.client.HttpClient
+import io.ktor.client.request.get
 import kotlinx.serialization.json.Json
 import org.koin.dsl.module
 
@@ -95,6 +96,13 @@ val aiModule = module {
         val tools = multiverseToolRegistry(get())
         val proxy = BuildKonfig.AI_PROXY_URL
         val base = get<HttpClient>(BaseHttpClient)
+        // A Cloud Run server that scaled to zero takes a few seconds to start, so the chat wakes it on opening.
+        // Failures are ignored: the real request reports problems properly.
+        val warmUp: suspend () -> Unit = if (proxy.isBlank()) {
+            {}
+        } else {
+            { runCatching { base.get("$proxy/health") } }
+        }
         val gemini = when {
             proxy.isNotBlank() -> geminiClient(PROXY_KEY, base, "$proxy/gemini")
             BuildKonfig.GEMINI_API_KEY.isNotBlank() -> geminiClient(BuildKonfig.GEMINI_API_KEY, base)
@@ -107,10 +115,10 @@ val aiModule = module {
         }
         // In the order they are tried. A provider without a key is left out.
         val assistants = buildList {
-            gemini?.let { add(KoogAiAssistant(MultiLLMPromptExecutor(it), GEMINI_MODEL, tools)) }
+            gemini?.let { add(KoogAiAssistant(MultiLLMPromptExecutor(it), GEMINI_MODEL, tools, warmUp)) }
             groq?.let {
-                add(KoogAiAssistant(MultiLLMPromptExecutor(it), GROQ_MODEL, tools))
-                add(KoogAiAssistant(MultiLLMPromptExecutor(it), GROQ_BACKUP_MODEL, tools))
+                add(KoogAiAssistant(MultiLLMPromptExecutor(it), GROQ_MODEL, tools, warmUp))
+                add(KoogAiAssistant(MultiLLMPromptExecutor(it), GROQ_BACKUP_MODEL, tools, warmUp))
             }
         }
         if (assistants.isEmpty()) MissingKeyAiAssistant() else FallbackAiAssistant(assistants)

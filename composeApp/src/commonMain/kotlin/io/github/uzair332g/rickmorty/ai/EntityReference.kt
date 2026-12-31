@@ -103,3 +103,17 @@ private fun EntityReference.searchTerms(): List<String> = when (this) {
 }.filter { it.isNotBlank() }
 
 private fun String.isWordBoundary(index: Int): Boolean = index !in indices || !this[index].isLetterOrDigit()
+
+/**
+ * The entities with the given IDs, characters first, each in the given order.
+ * IDs that no tool returned during this answer are dropped, so the model can't link something it made up.
+ */
+fun referencesById(
+    characterIds: List<Int>,
+    episodeIds: List<Int>,
+    seen: Collection<EntityReference>,
+): List<EntityReference> {
+    val characters = seen.filterIsInstance<EntityReference.Character>().associateBy { it.id }
+    val episodes = seen.filterIsInstance<EntityReference.Episode>().associateBy { it.id }
+    return characterIds.distinct().mapNotNull(characters::get) + episodeIds.distinct().mapNotNull(episodes::get)
+}
