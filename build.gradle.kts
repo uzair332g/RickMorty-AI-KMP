@@ -23,8 +23,9 @@ spotless {
         ktlint(libs.versions.ktlint.get())
             .customRuleSets(listOf("io.nlopez.compose.rules:ktlint:${libs.versions.compose.rules.get()}"))
             // Spotless only reads ktlint's own settings from .editorconfig, so the Compose rule settings go here.
-            // LocalAppSpacing provides the theme's spacing scale, like MaterialTheme's own CompositionLocals.
-            .editorConfigOverride(mapOf("compose_allowed_composition_locals" to "LocalAppSpacing"))
+            // Theme values, like MaterialTheme's own CompositionLocals: the spacing scale and the
+            // portal green that is readable on the current theme's background.
+            .editorConfigOverride(mapOf("compose_allowed_composition_locals" to "LocalAppSpacing,LocalPortalAccent"))
     }
     kotlinGradle {
         target("*.gradle.kts", "composeApp/*.gradle.kts", "server/*.gradle.kts")

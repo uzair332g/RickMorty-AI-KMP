@@ -6,6 +6,9 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 
 private val LightColorScheme = lightColorScheme(
     primary = md_theme_light_primary,
@@ -35,6 +38,13 @@ private val LightColorScheme = lightColorScheme(
     inverseSurface = md_theme_light_inverseSurface,
     inversePrimary = md_theme_light_inversePrimary,
     surfaceTint = md_theme_light_surfaceTint,
+    surfaceDim = md_theme_light_surfaceDim,
+    surfaceBright = md_theme_light_surfaceBright,
+    surfaceContainerLowest = md_theme_light_surfaceContainerLowest,
+    surfaceContainerLow = md_theme_light_surfaceContainerLow,
+    surfaceContainer = md_theme_light_surfaceContainer,
+    surfaceContainerHigh = md_theme_light_surfaceContainerHigh,
+    surfaceContainerHighest = md_theme_light_surfaceContainerHighest,
 )
 
 private val DarkColorScheme = darkColorScheme(
@@ -67,6 +77,13 @@ private val DarkColorScheme = darkColorScheme(
     surfaceTint = md_theme_dark_surfaceTint,
 )
 
+private val LocalPortalAccent = staticCompositionLocalOf { PortalGreen }
+
+val portalAccent: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalPortalAccent.current
+
 @Composable
 fun RickAndMortyTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -80,7 +97,10 @@ fun RickAndMortyTheme(
         typography = Typography,
         shapes = Shapes,
     ) {
-        CompositionLocalProvider(LocalAppSpacing provides spacing) {
+        CompositionLocalProvider(
+            LocalAppSpacing provides spacing,
+            LocalPortalAccent provides if (darkTheme) PortalGreen else PortalGreenOnLight,
+        ) {
             content()
         }
     }

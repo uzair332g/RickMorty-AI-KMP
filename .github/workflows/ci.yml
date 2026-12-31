@@ -58,6 +58,7 @@ jobs:
         run: >
           ./gradlew --continue
           :composeApp:assembleDebug
+          :composeApp:assembleRelease
           :composeApp:verifyRoborazziDebug
           :composeApp:testReleaseUnitTest
           :composeApp:verifyRoborazziJvm
@@ -88,3 +89,7 @@ jobs:
 
       - name: Test
         run: ./gradlew -p server test
+
+      # The image Cloud Run deploys; building it catches Dockerfile breakage before a deploy does.
+      - name: Build container image
+        run: docker build server

@@ -1,5 +1,6 @@
 package io.github.uzair332g.rickmorty.ui.screen
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -42,6 +45,7 @@ import io.github.uzair332g.rickmorty.domain.model.CharacterStatus
 import io.github.uzair332g.rickmorty.domain.model.Location
 import io.github.uzair332g.rickmorty.generated.resources.Res
 import io.github.uzair332g.rickmorty.generated.resources.content_description_back
+import io.github.uzair332g.rickmorty.generated.resources.content_description_portrait
 import io.github.uzair332g.rickmorty.generated.resources.episodes_count
 import io.github.uzair332g.rickmorty.generated.resources.error_unable_load_character
 import io.github.uzair332g.rickmorty.generated.resources.label_appears_in
@@ -145,10 +149,11 @@ private fun CharacterHeader(character: Character, modifier: Modifier = Modifier)
     ) {
         AsyncImage(
             model = character.image,
-            contentDescription = null,
+            contentDescription = stringResource(Res.string.content_description_portrait, character.name),
             modifier = Modifier
                 .size(CharacterDetailDefaults.avatarSize)
-                .clip(CircleShape),
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
             contentScale = ContentScale.Crop,
         )
         Text(
@@ -157,7 +162,9 @@ private fun CharacterHeader(character: Character, modifier: Modifier = Modifier)
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = MaterialTheme.spacing.medium),
+            modifier = Modifier
+                .padding(top = MaterialTheme.spacing.medium)
+                .semantics { heading() },
         )
         Text(
             text = stringResource(Res.string.label_species_gender, character.species, character.gender),

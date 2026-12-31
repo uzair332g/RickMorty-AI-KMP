@@ -67,7 +67,10 @@ class AiProxyTest {
                 sent.url.toString(),
             )
             assertEquals(listOf("GEMINI_SECRET"), sent.headers.getAll("x-goog-api-key"))
-            assertEquals("""{"contents":[]}""", sent.body.toByteArray().decodeToString())
+            assertEquals(
+                """{"contents":[],"generationConfig":{"maxOutputTokens":$MAX_OUTPUT_TOKENS}}""",
+                sent.body.toByteArray().decodeToString(),
+            )
             assertFalse("Authorization" in sent.headers.names())
         }
     }
@@ -95,6 +98,29 @@ class AiProxyTest {
             assertEquals(400, post(groqPath, "not json").statusCode())
             assertEquals(413, post(geminiPath, "x".repeat(256 * 1024 + 1)).statusCode())
             assertTrue(engine.requestHistory.isEmpty())
+        }
+    }
+
+    @Test
+    fun capsOutputTokensAndRefusesMoreThanOneAnswer() {
+        val engine = answering()
+        withProxy(engine) { post ->
+            val model = GROQ_MODELS.first()
+            assertEquals(200, post(groqPath, """{"model":"$model","max_tokens":100000}""").statusCode())
+            assertEquals(200, post(groqPath, """{"model":"$model","max_completion_tokens":50,"n":1}""").statusCode())
+            assertEquals(400, post(groqPath, """{"model":"$model","n":4}""").statusCode())
+            assertEquals(400, post(geminiPath, """{"generationConfig":{"candidateCount":2}}""").statusCode())
+            assertEquals(200, post(geminiPath, """{"generationConfig":{"maxOutputTokens":99999}}""").statusCode())
+
+            val sent = engine.requestHistory.map { it.body.toByteArray().decodeToString() }
+            assertEquals(
+                listOf(
+                    """{"model":"$model","max_completion_tokens":$MAX_OUTPUT_TOKENS}""",
+                    """{"model":"$model","max_completion_tokens":50,"n":1}""",
+                    """{"generationConfig":{"maxOutputTokens":$MAX_OUTPUT_TOKENS}}""",
+                ),
+                sent,
+            )
         }
     }
 

@@ -57,6 +57,7 @@ import io.github.uzair332g.rickmorty.generated.resources.error_default_title
 import io.github.uzair332g.rickmorty.ui.theme.OnPortalGreen
 import io.github.uzair332g.rickmorty.ui.theme.PortalGreen
 import io.github.uzair332g.rickmorty.ui.theme.PreviewTheme
+import io.github.uzair332g.rickmorty.ui.theme.portalAccent
 import io.github.uzair332g.rickmorty.ui.theme.spacing
 import org.jetbrains.compose.resources.stringResource
 
@@ -71,6 +72,7 @@ fun LoadingStateView(modifier: Modifier = Modifier) {
 fun PortalLoader(modifier: Modifier = Modifier, size: Dp = PortalBadgeSize) {
     val label = stringResource(Res.string.content_description_loading)
     val primary = MaterialTheme.colorScheme.primary
+    val accent = portalAccent
     val transition = rememberInfiniteTransition()
     val rotation by transition.animateFloat(
         initialValue = 0f,
@@ -100,10 +102,10 @@ fun PortalLoader(modifier: Modifier = Modifier, size: Dp = PortalBadgeSize) {
         val stroke = radius * 0.08f
         val outerRadius = radius * 0.72f
         rotate(rotation) {
-            drawComet(listOf(primary, PortalGreen), outerRadius, stroke, sweepAngle = 300f)
+            drawComet(listOf(primary, accent), outerRadius, stroke, sweepAngle = 300f)
         }
         rotate(-rotation * 1.5f) {
-            drawComet(listOf(PortalGreen), outerRadius * 0.6f, stroke * 0.6f, sweepAngle = 240f)
+            drawComet(listOf(accent), outerRadius * 0.6f, stroke * 0.6f, sweepAngle = 240f)
         }
     }
 }
@@ -144,7 +146,7 @@ private fun StateMessage(
     message: String? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
-    val brandBrush = Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, PortalGreen))
+    val brandBrush = Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, portalAccent))
 
     Column(
         modifier = modifier
@@ -191,7 +193,7 @@ private fun PortalBadge(icon: ImageVector, brush: Brush) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = PortalGreen,
+            tint = portalAccent,
             modifier = Modifier.size(PortalBadgeIconSize),
         )
     }

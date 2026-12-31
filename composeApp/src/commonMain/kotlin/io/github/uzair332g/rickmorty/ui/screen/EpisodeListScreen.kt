@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -79,6 +80,7 @@ import io.github.uzair332g.rickmorty.ui.component.message
 import io.github.uzair332g.rickmorty.ui.theme.OnPortalGreen
 import io.github.uzair332g.rickmorty.ui.theme.PortalGreen
 import io.github.uzair332g.rickmorty.ui.theme.PreviewTheme
+import io.github.uzair332g.rickmorty.ui.theme.portalAccent
 import io.github.uzair332g.rickmorty.ui.theme.spacing
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -196,7 +198,7 @@ private fun RefreshErrorSnackbar(error: DataError?, onDisplay: () -> Unit) {
 
 @Composable
 private fun ListHeader(episodesBySeason: Map<Int, List<Episode>>?) {
-    val titleBrush = Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, PortalGreen))
+    val titleBrush = Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, portalAccent))
     Column(
         modifier = Modifier.padding(
             start = MaterialTheme.spacing.extraLarge,
@@ -207,6 +209,7 @@ private fun ListHeader(episodesBySeason: Map<Int, List<Episode>>?) {
         Text(
             text = stringResource(Res.string.app_title),
             style = MaterialTheme.typography.headlineLarge.copy(brush = titleBrush, fontWeight = FontWeight.Bold),
+            modifier = Modifier.semantics { heading() },
         )
         if (episodesBySeason != null) {
             val episodeCount = episodesBySeason.values.sumOf { it.size }
@@ -284,7 +287,9 @@ private fun SeasonRow(
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.alignByBaseline(),
+                modifier = Modifier
+                    .alignByBaseline()
+                    .semantics { heading() },
             )
             Text(
                 text = pluralStringResource(
@@ -302,7 +307,7 @@ private fun SeasonRow(
             contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.extraLarge),
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
         ) {
-            items(episodes) { episode ->
+            items(episodes, key = { it.id }) { episode ->
                 LandscapeEpisodeCard(
                     episode = episode,
                     onClick = { onEpisodeClick(episode.id) },
@@ -378,7 +383,9 @@ private fun EpisodeCharacterAvatars(characterUrls: List<String>, modifier: Modif
                 modifier = Modifier
                     .size(EpisodeListDefaults.avatarSize)
                     .border(EpisodeListDefaults.avatarRing, MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
-                    .clip(CircleShape),
+                    .clip(CircleShape)
+                    // Shows while the image loads, or if it fails.
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentScale = ContentScale.Crop,
             )
         }

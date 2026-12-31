@@ -94,14 +94,15 @@ val aiModule = module {
     single<AiAssistant> {
         val tools = multiverseToolRegistry(get())
         val proxy = BuildKonfig.AI_PROXY_URL
+        val base = get<HttpClient>(BaseHttpClient)
         val gemini = when {
-            proxy.isNotBlank() -> geminiClient(PROXY_KEY, baseUrl = "$proxy/gemini")
-            BuildKonfig.GEMINI_API_KEY.isNotBlank() -> geminiClient(BuildKonfig.GEMINI_API_KEY)
+            proxy.isNotBlank() -> geminiClient(PROXY_KEY, base, "$proxy/gemini")
+            BuildKonfig.GEMINI_API_KEY.isNotBlank() -> geminiClient(BuildKonfig.GEMINI_API_KEY, base)
             else -> null
         }
         val groq = when {
-            proxy.isNotBlank() -> groqClient(PROXY_KEY, baseUrl = "$proxy/groq")
-            BuildKonfig.GROQ_API_KEY.isNotBlank() -> groqClient(BuildKonfig.GROQ_API_KEY)
+            proxy.isNotBlank() -> groqClient(PROXY_KEY, base, "$proxy/groq")
+            BuildKonfig.GROQ_API_KEY.isNotBlank() -> groqClient(BuildKonfig.GROQ_API_KEY, base)
             else -> null
         }
         // In the order they are tried. A provider without a key is left out.

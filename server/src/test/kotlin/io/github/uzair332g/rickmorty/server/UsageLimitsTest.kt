@@ -1,6 +1,7 @@
 package io.github.uzair332g.rickmorty.server
 
-import java.time.LocalDate
+import java.time.Duration
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -11,8 +12,8 @@ class UsageLimitsTest {
 
     @Test
     fun limitsEachClientAndTheTotalAndResetsTheNextDay() {
-        var today = LocalDate.of(2026, 1, 1)
-        val limits = UsageLimits(perClient = 2, total = 3, today = { today })
+        var now = Instant.parse("2026-01-01T10:00:00Z")
+        val limits = UsageLimits(perClient = 2, total = 3, now = { now })
 
         assertTrue(limits.tryAcquire("a"))
         assertTrue(limits.tryAcquire("a"))
@@ -20,7 +21,21 @@ class UsageLimitsTest {
         assertTrue(limits.tryAcquire("b"), "a refused call must not count towards the total")
         assertFalse(limits.tryAcquire("c"), "total limit")
 
-        today = today.plusDays(1)
+        now = now.plus(Duration.ofDays(1))
+        assertTrue(limits.tryAcquire("a"))
+    }
+
+    @Test
+    fun limitsBurstsPerClientWithinAMinute() {
+        var now = Instant.parse("2026-01-01T10:00:00Z")
+        val limits = UsageLimits(perClient = 10, total = 10, perClientPerMinute = 2, now = { now })
+
+        assertTrue(limits.tryAcquire("a"))
+        assertTrue(limits.tryAcquire("a"))
+        assertFalse(limits.tryAcquire("a"), "burst limit")
+        assertTrue(limits.tryAcquire("b"), "other clients are not slowed down")
+
+        now = now.plusSeconds(60)
         assertTrue(limits.tryAcquire("a"))
     }
 

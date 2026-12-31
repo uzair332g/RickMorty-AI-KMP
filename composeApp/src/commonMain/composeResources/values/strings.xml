@@ -1,7 +1,8 @@
 <resources>
-    <string name="app_title">Rick and Morty</string>
+    <string name="app_title">Rick &amp; Morty AI</string>
     <string name="content_description_back">Back</string>
     <string name="content_description_loading">Loading</string>
+    <string name="content_description_portrait">Portrait of %1$s</string>
     <string name="button_try_again">Try Again</string>
     <string name="error_default_title">Something went wrong</string>
     <string name="error_no_connection">Couldn’t reach the server. Check your connection and try again.</string>
@@ -44,8 +45,8 @@
     <string name="chat_tool_locations">Searching locations…</string>
     <string name="chat_tool_episodes">Searching episodes…</string>
     <string name="chat_tool_season">Searching the season…</string>
-    <string name="chat_error_missing_key">No AI API key. Add GEMINI_API_KEY or GROQ_API_KEY to local.properties and rebuild.</string>
-    <string name="chat_error_invalid_key">An AI API key was rejected. Check the keys in local.properties.</string>
+    <string name="chat_error_missing_key">The AI assistant isn’t available in this version of the app.</string>
+    <string name="chat_error_invalid_key">The AI service couldn’t be reached with this version of the app. Try again later.</string>
     <string name="chat_error_quota">The daily AI limit is used up. Try again later.</string>
     <string name="chat_error_too_many_steps">That question needed too many lookups. Try asking something more specific.</string>
     <string name="chat_error_service">The AI service is having trouble. Try again in a moment.</string>

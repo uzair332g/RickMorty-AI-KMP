@@ -28,6 +28,8 @@ A rejected key or a provider outage reaches the app as a server error, so it can
 | `POST /groq/v1/chat/completions` | Forwards to Groq |
 | `POST /gemini/v1beta/models/{model}:generateContent` | Forwards to Gemini |
 
+Only the app's models are allowed, a call must ask for one answer, and its output is capped at 4096 tokens (`max_completion_tokens` / `maxOutputTokens`). Other calls get `400` and cost nothing.
+
 ## Configuration
 
 Set with environment variables. A provider without a key answers `503`, and the app skips it.
@@ -38,7 +40,10 @@ Set with environment variables. A provider without a key answers `503`, and the 
 | `GEMINI_API_KEY` | none | Turns on Gemini |
 | `CALLS_PER_CLIENT_PER_DAY` | 60 | Model calls per client; a question usually takes 2-3 |
 | `CALLS_PER_DAY` | 600 | Model calls in total |
+| `CALLS_PER_CLIENT_PER_MINUTE` | 20 | Stops one client from using its day in a burst |
 | `PORT` | 8080 | Set by Cloud Run |
+
+Numbers must be positive whole numbers; anything else stops the server at start with a message naming the variable.
 
 ## Run And Test
 

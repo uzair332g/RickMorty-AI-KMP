@@ -3,11 +3,11 @@ package io.github.uzair332g.rickmorty.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // Light Theme Colors
-val md_theme_light_primary = Color(0xFF00A8E8)
+val md_theme_light_primary = Color(0xFF006A96)
 val md_theme_light_onPrimary = Color(0xFFFFFFFF)
 val md_theme_light_primaryContainer = Color(0xFFD3E4FD)
 val md_theme_light_onPrimaryContainer = Color(0xFF001D35)
-val md_theme_light_secondary = Color(0xFF97CE4C)
+val md_theme_light_secondary = Color(0xFF3E6D00)
 val md_theme_light_onSecondary = Color(0xFFFFFFFF)
 val md_theme_light_secondaryContainer = Color(0xFFDFF3C8)
 val md_theme_light_onSecondaryContainer = Color(0xFF1A3300)
@@ -29,7 +29,16 @@ val md_theme_light_outline = Color(0xFF72777F)
 val md_theme_light_inverseOnSurface = Color(0xFFF1F0F4)
 val md_theme_light_inverseSurface = Color(0xFF2F3033)
 val md_theme_light_inversePrimary = Color(0xFF9DCBFB)
-val md_theme_light_surfaceTint = Color(0xFF00A8E8)
+val md_theme_light_surfaceTint = Color(0xFF006A96)
+
+// Neutral containers; without them Material 3 falls back to its default lavender tint.
+val md_theme_light_surfaceDim = Color(0xFFD9DADE)
+val md_theme_light_surfaceBright = Color(0xFFFDFCFF)
+val md_theme_light_surfaceContainerLowest = Color(0xFFFFFFFF)
+val md_theme_light_surfaceContainerLow = Color(0xFFF6F7FA)
+val md_theme_light_surfaceContainer = Color(0xFFF0F1F5)
+val md_theme_light_surfaceContainerHigh = Color(0xFFEAECF0)
+val md_theme_light_surfaceContainerHighest = Color(0xFFE4E6EA)
 
 // Dark Theme Colors
 val md_theme_dark_primary = Color(0xFF9DCBFB)
@@ -70,6 +79,8 @@ val AliveGreen = Color(0xFF4CAF50)
 val DeadRed = Color(0xFFF44336)
 val UnknownGray = Color(0xFF9E9E9E)
 
-// The show's portal green, used as a bright accent in both light and dark themes.
+// The show's portal green. As a fill (with OnPortalGreen on top) it works in both themes.
 val PortalGreen = Color(0xFF97CE4C)
 val OnPortalGreen = Color(0xFF1A3300)
+
+internal val PortalGreenOnLight = Color(0xFF3E6D00)

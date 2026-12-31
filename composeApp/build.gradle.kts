@@ -125,9 +125,14 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    buildFeatures {
+        buildConfig = true
+    }
     buildTypes {
         getByName("release") {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
     compileOptions {
@@ -210,4 +215,9 @@ compose.desktop {
             packageVersion = "1.0.0"
         }
     }
+}
+
+// Request logging for `./gradlew :composeApp:run` only; packaged desktop apps don't log (see DebugBuild.jvm.kt).
+tasks.withType<JavaExec>().matching { it.name == "run" }.configureEach {
+    systemProperty("rickmorty.debug", "true")
 }

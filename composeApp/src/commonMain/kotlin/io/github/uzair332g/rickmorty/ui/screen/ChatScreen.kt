@@ -79,6 +79,11 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -116,6 +121,7 @@ import io.github.uzair332g.rickmorty.presentation.viewmodel.ChatViewModel
 import io.github.uzair332g.rickmorty.ui.theme.OnPortalGreen
 import io.github.uzair332g.rickmorty.ui.theme.PortalGreen
 import io.github.uzair332g.rickmorty.ui.theme.PreviewTheme
+import io.github.uzair332g.rickmorty.ui.theme.portalAccent
 import io.github.uzair332g.rickmorty.ui.theme.spacing
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -126,6 +132,9 @@ private val AssistantIconSize = 20.dp
 private val InputShape = RoundedCornerShape(28.dp)
 private val DotSize = 8.dp
 private val EmptyChatMaxWidth = 480.dp
+
+// Keeps the conversation a readable column on desktop and tablets instead of spanning the window.
+private val ChatMaxWidth = 840.dp
 private val EmptyChatIconSize = 48.dp
 private val ToolIconSize = 16.dp
 private const val DOT_ANIMATION_MILLIS = 600
@@ -196,14 +205,26 @@ private fun ChatScreenContent(
             if (uiState.messages.isEmpty()) {
                 EmptyChat(onSend = onSend, modifier = Modifier.align(Alignment.Center))
             } else {
-                MessageList(uiState = uiState, onRetry = onRetry, onReferenceClick = onReferenceClick)
+                MessageList(
+                    uiState = uiState,
+                    onRetry = onRetry,
+                    onReferenceClick = onReferenceClick,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .widthIn(max = ChatMaxWidth),
+                )
             }
         }
     }
 }
 
 @Composable
-private fun MessageList(uiState: ChatUiState, onRetry: () -> Unit, onReferenceClick: (EntityReference) -> Unit) {
+private fun MessageList(
+    uiState: ChatUiState,
+    onRetry: () -> Unit,
+    onReferenceClick: (EntityReference) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val listState = rememberLazyListState()
     val itemCount = uiState.messages.size + if (uiState.isThinking) 1 else 0
 
@@ -213,20 +234,22 @@ private fun MessageList(uiState: ChatUiState, onRetry: () -> Unit, onReferenceCl
 
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(MaterialTheme.spacing.extraLarge),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraLarge),
     ) {
-        itemsIndexed(uiState.messages) { index, message ->
+        itemsIndexed(uiState.messages, contentType = { _, message -> message::class }) { index, message ->
             val canRetry = message is ChatMessage.Error && message.error.isRetryable &&
                 index == uiState.messages.lastIndex && !uiState.isThinking
             MessageItem(message, onRetry = onRetry.takeIf { canRetry }, onReferenceClick = onReferenceClick)
         }
         if (uiState.isThinking) {
-            item { ThinkingRow(tool = uiState.currentTool) }
+            item(key = THINKING_KEY, contentType = THINKING_KEY) { ThinkingRow(tool = uiState.currentTool) }
         }
     }
 }
+
+private const val THINKING_KEY = "thinking"
 
 @Composable
 private fun MessageItem(message: ChatMessage, onRetry: (() -> Unit)?, onReferenceClick: (EntityReference) -> Unit) {
@@ -271,13 +294,15 @@ private fun AssistantMessage(
         Icon(
             imageVector = Icons.Filled.AutoAwesome,
             contentDescription = null,
-            tint = PortalGreen,
+            tint = portalAccent,
             modifier = Modifier
                 .padding(top = MaterialTheme.spacing.tiny)
                 .size(AssistantIconSize),
         )
         Column(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .semantics { liveRegion = LiveRegionMode.Polite },
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
         ) {
             SelectableText(text)
@@ -301,7 +326,7 @@ private fun ReferenceChips(references: List<EntityReference>, onClick: (EntityRe
                         modifier = Modifier.size(AssistChipDefaults.IconSize),
                     )
                 },
-                colors = AssistChipDefaults.assistChipColors(leadingIconContentColor = PortalGreen),
+                colors = AssistChipDefaults.assistChipColors(leadingIconContentColor = portalAccent),
             )
         }
     }
@@ -323,7 +348,9 @@ private fun ErrorBubble(error: AssistantError, onRetry: (() -> Unit)?) {
         color = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
         shape = MaterialTheme.shapes.large,
-        modifier = Modifier.widthIn(max = BubbleMaxWidth),
+        modifier = Modifier
+            .widthIn(max = BubbleMaxWidth)
+            .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.large)) {
             Text(text = stringResource(error.label()), style = MaterialTheme.typography.bodyLarge)
@@ -352,11 +379,14 @@ private fun ThinkingRow(tool: String?) {
         animationSpec = infiniteRepeatable(tween(DOT_ANIMATION_MILLIS * 2), RepeatMode.Reverse),
     )
 
-    Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
+        modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+    ) {
         Icon(
             imageVector = Icons.Filled.AutoAwesome,
             contentDescription = null,
-            tint = PortalGreen,
+            tint = portalAccent,
             modifier = Modifier
                 .padding(top = MaterialTheme.spacing.tiny)
                 .size(AssistantIconSize)
@@ -371,8 +401,11 @@ private fun ThinkingRow(tool: String?) {
 
 @Composable
 private fun TypingDots(transition: InfiniteTransition) {
+    val thinking = stringResource(Res.string.chat_thinking)
     Row(
-        modifier = Modifier.height(AssistantIconSize),
+        modifier = Modifier
+            .height(AssistantIconSize)
+            .semantics { contentDescription = thinking },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
     ) {
@@ -454,7 +487,7 @@ private fun EmptyChat(onSend: (String) -> Unit, modifier: Modifier = Modifier) {
         Icons.Filled.Public to stringResource(Res.string.chat_suggestion_earth),
     )
     val greetingBrush = Brush.linearGradient(
-        listOf(MaterialTheme.colorScheme.primary, PortalGreen),
+        listOf(MaterialTheme.colorScheme.primary, portalAccent),
     )
 
     Column(
@@ -468,13 +501,14 @@ private fun EmptyChat(onSend: (String) -> Unit, modifier: Modifier = Modifier) {
         Icon(
             imageVector = Icons.Filled.AutoAwesome,
             contentDescription = null,
-            tint = PortalGreen,
+            tint = portalAccent,
             modifier = Modifier.size(EmptyChatIconSize),
         )
         Text(
             text = stringResource(Res.string.chat_empty_title),
             style = MaterialTheme.typography.headlineSmall.copy(brush = greetingBrush),
             textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
         )
         Text(
             text = stringResource(Res.string.chat_empty_subtitle),
@@ -500,7 +534,7 @@ private fun SuggestionCard(icon: ImageVector, text: String, onClick: () -> Unit)
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
         ) {
-            Icon(imageVector = icon, contentDescription = null, tint = PortalGreen)
+            Icon(imageVector = icon, contentDescription = null, tint = portalAccent)
             Text(text = text, style = MaterialTheme.typography.bodyLarge)
         }
     }
@@ -516,43 +550,46 @@ private fun ChatInput(isThinking: Boolean, onSend: (String) -> Unit, onStop: () 
         }
     }
 
-    TextField(
-        value = text,
-        onValueChange = { text = it },
-        placeholder = { Text(stringResource(Res.string.chat_input_hint)) },
-        maxLines = 4,
-        shape = InputShape,
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-        ),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-        keyboardActions = KeyboardActions(onSend = { submit() }),
-        trailingIcon = {
-            SendOrStopButton(
-                isThinking = isThinking,
-                canSend = text.isNotBlank(),
-                onSend = submit,
-                onStop = onStop,
-                modifier = Modifier.padding(end = MaterialTheme.spacing.small),
-            )
-        },
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .imePadding()
-            .padding(horizontal = MaterialTheme.spacing.extraLarge, vertical = MaterialTheme.spacing.medium)
-            .onPreviewKeyEvent { event ->
-                if (event.key == Key.Enter && !event.isShiftPressed && event.type == KeyEventType.KeyDown) {
-                    submit()
-                    true
-                } else {
-                    false
-                }
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        TextField(
+            value = text,
+            onValueChange = { text = it },
+            placeholder = { Text(stringResource(Res.string.chat_input_hint)) },
+            maxLines = 4,
+            shape = InputShape,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+            ),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+            keyboardActions = KeyboardActions(onSend = { submit() }),
+            trailingIcon = {
+                SendOrStopButton(
+                    isThinking = isThinking,
+                    canSend = text.isNotBlank(),
+                    onSend = submit,
+                    onStop = onStop,
+                    modifier = Modifier.padding(end = MaterialTheme.spacing.small),
+                )
             },
-    )
+            modifier = Modifier
+                .widthIn(max = ChatMaxWidth)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(horizontal = MaterialTheme.spacing.extraLarge, vertical = MaterialTheme.spacing.medium)
+                .onPreviewKeyEvent { event ->
+                    if (event.key == Key.Enter && !event.isShiftPressed && event.type == KeyEventType.KeyDown) {
+                        submit()
+                        true
+                    } else {
+                        false
+                    }
+                },
+        )
+    }
 }
 
 // While the AI is thinking, Send turns into Stop.
