@@ -27,6 +27,7 @@ When adding a preview:
 
 - Use `@PreviewLightDark` to capture both themes.
 - Wrap it in `PreviewTheme`, which adds a background and bundled avatars (characters 1-3), so no images load from the network.
+- Don't pass `placeholder` or `error` painters to `AsyncImage`: they replace the bundled avatars in screenshots. Put a `.background()` behind the image instead; it shows while the image loads.
 - Make it `internal` and add it to `composeApp/src/iosTest/.../PreviewScreenshotTest.kt`. Android and desktop find previews automatically, but iOS can't.
 
 ## Static analysis

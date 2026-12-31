@@ -13,7 +13,8 @@ It only forwards model calls. The agent, its tools, and the choice of which mode
 ## How It's Protected
 
 - **Only known models:** requests for any model the app doesn't use are refused before they reach a provider
-- **Limits:** a maximum request size, and daily limits per client and in total
+- **Cost per call:** one answer per call and at most 4,096 output tokens, so a single request can't burn the quota
+- **Limits:** a maximum request size, a per-minute limit per client, and daily limits per client and in total
 - **No leaked errors:** provider error texts can contain the API key, so the app only gets the status code, and only that is logged
 - **Spoofed addresses:** clients are counted by the address Cloud Run adds itself, not by values a caller can make up. An IPv6 /64 network counts as one client
 - **Least privilege:** keys are stored in Secret Manager, and the server's account only has access to the ones it uses
