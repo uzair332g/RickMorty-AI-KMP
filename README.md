@@ -6,7 +6,7 @@ One Kotlin codebase for **Android, iOS and desktop**, with an **AI chat that loo
 
 [LinkedIn](https://www.linkedin.com/in/uzaira/) · [uzair332@gmail.com](mailto:uzair332@gmail.com)
 
-<img src="docs/screenshots/hero.png" width="100%" alt="The app on three platforms: Pilot episode details on Android, the episode list on desktop, and the AI chat naming three dead Ricks on iOS"/>
+<img src="docs/screenshots/hero.png" width="100%" alt="The app on three platforms: Pilot episode details on Android, the episode list on desktop, and the shared AI chat answering which Ricks are dead, with links to five of them"/>
 
 - **Shared code:** UI, ViewModels, data layer and AI agent
 - **AI agent:** 6 typed tools and automatic fallback between models
