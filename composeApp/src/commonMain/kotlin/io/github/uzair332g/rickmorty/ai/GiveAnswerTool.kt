@@ -33,9 +33,14 @@ object GiveAnswerTool : SimpleTool<GiveAnswerTool.Args>(
         val episodeIds: List<Int> = emptyList(),
     )
 
-    // Never runs: the strategy finishes when the model calls this tool.
-    override suspend fun execute(args: Args): String = ""
+    // Runs only when the model answers before looking anything up. Otherwise the strategy finishes on this call.
+    override suspend fun execute(args: Args): String = LOOK_UP_FIRST
 }
+
+// Sent back once. Greetings and questions about earlier answers need no lookup, so the model may then repeat itself.
+internal const val LOOK_UP_FIRST = "Not sent yet: you answered without looking anything up. " +
+    "If the answer says anything about the show, look it up with the other tools first, then call give_answer. " +
+    "If it doesn't, or if it only uses earlier answers in this chat, call give_answer again with the same answer."
 
 // How the agent finished: through give_answer, or with a plain text reply when a model ignores the tool.
 sealed interface AgentReply {
@@ -52,14 +57,20 @@ private fun parseAnswer(args: String): GiveAnswerTool.Args? =
  * Koog's single-run loop (ask the model, run its tools, send the results back), except that a valid
  * give_answer call ends the run with its arguments. Invalid arguments are run like any other tool call,
  * so the model gets Koog's validation error back and can try again.
+ *
+ * The first reply never ends the run: an answer that comes before any lookup is sent back once with [LOOK_UP_FIRST],
+ * because the model knows the show and would otherwise answer from memory.
  */
 internal fun answerStrategy(): AIAgentGraphStrategy<String, AgentReply> = strategy("answer_with_links") {
     val callModel by nodeLLMRequest()
     val runTools by nodeExecuteTools()
     val sendToolResults by nodeLLMSendToolResults()
+    val remindToLookUp by nodeLLMRequest()
 
     edge(nodeStart forwardTo callModel)
-    for (modelStep in listOf(callModel, sendToolResults)) {
+    edge(callModel forwardTo runTools onToolCalls { true })
+    edge(callModel forwardTo remindToLookUp onTextMessage { true } transformed { LOOK_UP_FIRST })
+    for (modelStep in listOf(sendToolResults, remindToLookUp)) {
         edge(
             modelStep forwardTo nodeFinish
                 onToolCalls { it.tool == GiveAnswerTool.name && parseAnswer(it.args) != null }

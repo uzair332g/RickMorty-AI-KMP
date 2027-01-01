@@ -20,7 +20,7 @@ One Kotlin codebase for **Android, iOS and desktop**, with an **AI chat that loo
 </p>
 
 1. The app sends the question to a model through the proxy, which adds the API key.
-2. The model is instructed to look facts up, so it asks the app to run a tool, such as a search for characters named "Rick" with the status "dead".
+2. The model is instructed to look facts up, so it asks the app to run a tool, such as a search for characters named "Rick" with the status "dead". If it answers before looking anything up, the app sends the answer back once and tells it to look first.
 3. The app runs that search through the same data layer as its other screens.
 4. The model finishes by calling a `give_answer` tool with the answer and the IDs of the characters and episodes it names. The app links only IDs that a tool actually returned, so a link can't point to something the model invented.
 

@@ -92,7 +92,8 @@ class KoogAiAssistant(
         const val MAX_HISTORY_TURNS = 6
         val SYSTEM_PROMPT = """
             You answer questions about the Rick and Morty TV show.
-            Use the tools to look up facts; never guess IDs, names or statuses.
+            Look up facts with the tools before you answer, even if you think you know them.
+            Never guess IDs, names or statuses. If the tools don't have the answer, say so.
             Tools return at most 20 items. "totalCount" or "matchingCount" is the number of all matches.
             If there are more than 5 matches, say how many there are and name 5 of them, unless the user wants more.
             Mention characters and episodes by their full name exactly as the tools return it.

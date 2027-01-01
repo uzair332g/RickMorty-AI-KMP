@@ -88,10 +88,64 @@ class KoogAiAssistantTest {
     }
 
     @Test
+    fun answerBeforeAnyLookupIsSentBackSoTheModelLooksItUp() = runTest {
+        characterRepository.searchResult =
+            Result.success(CharacterPage(listOf(testCharacter(1)), totalCount = 1, nextPage = null))
+        val executor = getMockExecutor {
+            mockLLMToolCall(GiveAnswerTool, GiveAnswerTool.Args("From memory: nobody.")) onRequestEquals "Who is dead?"
+            mockLLMToolCall(SearchCharactersTool(tools), SearchCharactersTool.Args(status = "dead")) onRequestEquals
+                LOOK_UP_FIRST
+            mockLLMToolCall(
+                GiveAnswerTool,
+                GiveAnswerTool.Args("Character 1 is dead.", characterIds = listOf(1)),
+            ) onRequestContains "\"name\":\"Character 1\""
+        }
+        val assistant = KoogAiAssistant(executor, testModel, multiverseToolRegistry(tools))
+
+        assertEquals(
+            listOf(
+                AssistantEvent.ToolCalled("search_characters"),
+                AssistantEvent.Answer("Character 1 is dead.", listOf(EntityReference.Character(1, "Character 1"))),
+            ),
+            assistant.ask("Who is dead?").toList(),
+        )
+    }
+
+    // A greeting needs no lookup, so the model is reminded once and can then repeat its answer.
+    @Test
+    fun smallTalkIsAnsweredAfterOneReminder() = runTest {
+        val executor = RecordingExecutor(
+            getMockExecutor {
+                mockLLMToolCall(GiveAnswerTool, GiveAnswerTool.Args("Hello!")) onRequestEquals "Hi"
+                mockLLMToolCall(GiveAnswerTool, GiveAnswerTool.Args("Hello!")) onRequestEquals LOOK_UP_FIRST
+            },
+        )
+        val assistant = KoogAiAssistant(executor, testModel, multiverseToolRegistry(tools))
+
+        assertEquals(listOf<AssistantEvent>(AssistantEvent.Answer("Hello!")), assistant.ask("Hi").toList())
+        assertEquals(2, executor.prompts.size)
+    }
+
+    @Test
+    fun plainTextBeforeAnyLookupIsSentBackOnceToo() = runTest {
+        val executor = RecordingExecutor(
+            getMockExecutor {
+                mockLLMAnswer("Hey.") onRequestEquals "Hi"
+                mockLLMAnswer("Hello!") onRequestEquals LOOK_UP_FIRST
+            },
+        )
+        val assistant = KoogAiAssistant(executor, testModel, multiverseToolRegistry(tools))
+
+        assertEquals(listOf<AssistantEvent>(AssistantEvent.Answer("Hello!")), assistant.ask("Hi").toList())
+        assertEquals(2, executor.prompts.size)
+    }
+
+    @Test
     fun sendsEarlierTurnsAsSeparateMessages() = runTest {
         val executor = RecordingExecutor(
             getMockExecutor {
                 mockLLMToolCall(GiveAnswerTool, GiveAnswerTool.Args("Yes, he is.")) onRequestEquals "Is he alive?"
+                mockLLMToolCall(GiveAnswerTool, GiveAnswerTool.Args("Yes, he is.")) onRequestEquals LOOK_UP_FIRST
             },
         )
         val assistant = KoogAiAssistant(executor, testModel, multiverseToolRegistry(tools))
