@@ -20,8 +20,11 @@ import io.github.uzair332g.rickmorty.ai.MultiverseTools
 import io.github.uzair332g.rickmorty.ai.multiverseToolRegistry
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import org.koin.dsl.module
+import kotlin.time.Duration.Companion.seconds
 
 private val GEMINI_MODEL = GoogleModels.Gemini3_5FlashLite
 
@@ -32,6 +35,8 @@ private val MODEL_TIMEOUTS = ConnectionTimeoutConfig(
     connectTimeoutMillis = 15_000,
     socketTimeoutMillis = 30_000,
 )
+
+private val WARM_UP_TIMEOUT = 10.seconds
 
 private const val GEMINI_URL = "https://generativelanguage.googleapis.com"
 private const val GROQ_URL = "https://api.groq.com/openai"
@@ -101,7 +106,10 @@ val aiModule = module {
         val warmUp: suspend () -> Unit = if (proxy.isBlank()) {
             {}
         } else {
-            { runCatching { base.get("$proxy/health") } }
+            {
+                runCatching { withTimeoutOrNull(WARM_UP_TIMEOUT) { base.get("$proxy/health") } }
+                    .onFailure { if (it is CancellationException) throw it }
+            }
         }
         val gemini = when {
             proxy.isNotBlank() -> geminiClient(PROXY_KEY, base, "$proxy/gemini")

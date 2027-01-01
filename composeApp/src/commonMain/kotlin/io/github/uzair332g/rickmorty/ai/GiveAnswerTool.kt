@@ -63,7 +63,8 @@ internal fun answerStrategy(): AIAgentGraphStrategy<String, AgentReply> = strate
         edge(
             modelStep forwardTo nodeFinish
                 onToolCalls { it.tool == GiveAnswerTool.name && parseAnswer(it.args) != null }
-                transformed { calls -> AgentReply.Structured(parseAnswer(calls.toolCalls.first().args)!!) },
+                // onToolCalls passes on only the calls that matched, so each one parses.
+                transformed { calls -> AgentReply.Structured(calls.toolCalls.firstNotNullOf { parseAnswer(it.args) }) },
         )
         edge(modelStep forwardTo runTools onToolCalls { true })
         edge(modelStep forwardTo nodeFinish onTextMessage { true } transformed { AgentReply.Text(it) })
