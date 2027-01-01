@@ -121,13 +121,13 @@ val aiModule = module {
             BuildKonfig.GROQ_API_KEY.isNotBlank() -> groqClient(BuildKonfig.GROQ_API_KEY, base)
             else -> null
         }
-        // In the order they are tried. A provider without a key is left out.
+        // In the order they are tried. Groq goes first because Gemini is disabled on the live proxy.
         val assistants = buildList {
-            gemini?.let { add(KoogAiAssistant(MultiLLMPromptExecutor(it), GEMINI_MODEL, tools, warmUp)) }
             groq?.let {
                 add(KoogAiAssistant(MultiLLMPromptExecutor(it), GROQ_MODEL, tools, warmUp))
                 add(KoogAiAssistant(MultiLLMPromptExecutor(it), GROQ_BACKUP_MODEL, tools, warmUp))
             }
+            gemini?.let { add(KoogAiAssistant(MultiLLMPromptExecutor(it), GEMINI_MODEL, tools, warmUp)) }
         }
         if (assistants.isEmpty()) MissingKeyAiAssistant() else FallbackAiAssistant(assistants)
     }
