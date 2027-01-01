@@ -79,6 +79,8 @@ cd RickMorty-AI-KMP
 - **Android** (8.0 or newer): run `composeApp` from Android Studio
 - **iOS** (needs a Mac with Xcode): open `iosApp/iosApp.xcodeproj` and run it on a simulator
 
+Chat questions go through the proxy to Groq; nothing is saved and there is no tracking. See [PRIVACY.md](PRIVACY.md).
+
 The chat uses a free AI plan shared by everyone who tries the app. If the daily limit is used up, try again the next day or [use your own key](#use-your-own-ai-key). The first question can take a few seconds longer while the server starts.
 
 ## Engineering decisions
@@ -91,7 +93,7 @@ The chat uses a free AI plan shared by everyone who tries the app. If the daily 
 *Before:* "Who from season 2 is dead?" meant one lookup per episode. Season 2 has 10 episodes and 167 different characters, and each episode lookup returned at most 20 character IDs, so the agent ran out of steps and still missed characters.
 *After:* one tool does it with one episode search and one batch request: 2 API calls, no missed characters.
 
-**A public proxy that can't be used as a free AI relay.** The [server](server/README.md) accepts only the app's models, a single answer per call and at most 4,096 output tokens. It limits request size, calls per minute and calls per day, and never passes on provider error texts, which can contain a key.
+**A public proxy with limits on abuse and cost.** The [server](server/README.md) accepts only the app's models, a single answer per call and at most 4,096 output tokens. It limits request size, calls per minute and calls per day, and never passes on provider error texts, which can contain a key. It doesn't fix the prompt on the server, so the limits cap what misuse can cost rather than prevent it.
 
 **A release build that is shrunk and quiet.** R8 cut the APK from 20.7 MB to 3.6 MB; I checked the shrunk build on an emulator, including a full AI answer. Request logging runs only in debug builds, and all HTTP clients share one connection pool.
 

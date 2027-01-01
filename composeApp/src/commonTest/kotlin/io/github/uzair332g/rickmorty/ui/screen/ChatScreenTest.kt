@@ -21,6 +21,9 @@ import io.github.uzair332g.rickmorty.generated.resources.chat_send
 import io.github.uzair332g.rickmorty.generated.resources.chat_stop
 import io.github.uzair332g.rickmorty.generated.resources.chat_suggestion_dead_ricks
 import io.github.uzair332g.rickmorty.generated.resources.chat_tool_characters
+import io.github.uzair332g.rickmorty.generated.resources.privacy_note
+import io.github.uzair332g.rickmorty.generated.resources.privacy_ok
+import io.github.uzair332g.rickmorty.generated.resources.privacy_title
 import io.github.uzair332g.rickmorty.presentation.viewmodel.ChatViewModel
 import io.github.uzair332g.rickmorty.ui.UiTest
 import io.github.uzair332g.rickmorty.ui.setAppContent
@@ -123,5 +126,17 @@ class ChatScreenTest : UiTest() {
 
         assertEquals(2, assistant.requests.size)
         onNodeWithText("Alien Rick died in the pilot.").assertIsDisplayed()
+    }
+
+    @Test
+    fun privacyNoteExplainsWhereQuestionsGo() = runComposeUiTest {
+        showScreen()
+        val title = getString(Res.string.privacy_title)
+
+        onNodeWithText(getString(Res.string.privacy_note)).performClick()
+        onNodeWithText(title).assertIsDisplayed()
+
+        onNodeWithText(getString(Res.string.privacy_ok)).performClick()
+        onNodeWithText(title).assertDoesNotExist()
     }
 }

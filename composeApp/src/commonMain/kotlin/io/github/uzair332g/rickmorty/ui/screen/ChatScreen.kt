@@ -41,8 +41,10 @@ import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -79,6 +81,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -115,6 +118,13 @@ import io.github.uzair332g.rickmorty.generated.resources.chat_tool_episodes
 import io.github.uzair332g.rickmorty.generated.resources.chat_tool_locations
 import io.github.uzair332g.rickmorty.generated.resources.chat_tool_season
 import io.github.uzair332g.rickmorty.generated.resources.content_description_back
+import io.github.uzair332g.rickmorty.generated.resources.privacy_full_policy
+import io.github.uzair332g.rickmorty.generated.resources.privacy_note
+import io.github.uzair332g.rickmorty.generated.resources.privacy_ok
+import io.github.uzair332g.rickmorty.generated.resources.privacy_provider
+import io.github.uzair332g.rickmorty.generated.resources.privacy_stored
+import io.github.uzair332g.rickmorty.generated.resources.privacy_title
+import io.github.uzair332g.rickmorty.generated.resources.privacy_where
 import io.github.uzair332g.rickmorty.presentation.model.ChatMessage
 import io.github.uzair332g.rickmorty.presentation.model.ChatUiState
 import io.github.uzair332g.rickmorty.presentation.viewmodel.ChatViewModel
@@ -550,7 +560,13 @@ private fun ChatInput(isThinking: Boolean, onSend: (String) -> Unit, onStop: () 
         }
     }
 
-    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .imePadding(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         TextField(
             value = text,
             onValueChange = { text = it },
@@ -577,9 +593,8 @@ private fun ChatInput(isThinking: Boolean, onSend: (String) -> Unit, onStop: () 
             modifier = Modifier
                 .widthIn(max = ChatMaxWidth)
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(horizontal = MaterialTheme.spacing.extraLarge, vertical = MaterialTheme.spacing.medium)
+                .padding(horizontal = MaterialTheme.spacing.extraLarge)
+                .padding(top = MaterialTheme.spacing.medium)
                 .onPreviewKeyEvent { event ->
                     if (event.key == Key.Enter && !event.isShiftPressed && event.type == KeyEventType.KeyDown) {
                         submit()
@@ -589,8 +604,51 @@ private fun ChatInput(isThinking: Boolean, onSend: (String) -> Unit, onStop: () 
                     }
                 },
         )
+        PrivacyNote()
     }
 }
+
+// Questions leave the device, so the chat says where they go before the first one is sent.
+@Composable
+private fun PrivacyNote() {
+    var showDetails by rememberSaveable { mutableStateOf(false) }
+    TextButton(
+        onClick = { showDetails = true },
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+    ) {
+        Text(text = stringResource(Res.string.privacy_note), style = MaterialTheme.typography.labelMedium)
+    }
+    if (showDetails) PrivacyDialog(onDismiss = { showDetails = false })
+}
+
+@Composable
+private fun PrivacyDialog(onDismiss: () -> Unit) {
+    val uriHandler = LocalUriHandler.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.privacy_title)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
+            ) {
+                listOf(Res.string.privacy_where, Res.string.privacy_stored, Res.string.privacy_provider).forEach {
+                    Text(text = stringResource(it), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.privacy_ok)) }
+        },
+        dismissButton = {
+            TextButton(onClick = { uriHandler.openUri(PRIVACY_POLICY_URL) }) {
+                Text(stringResource(Res.string.privacy_full_policy))
+            }
+        },
+    )
+}
+
+private const val PRIVACY_POLICY_URL = "https://github.com/uzair332g/RickMorty-AI-KMP/blob/main/PRIVACY.md"
 
 // While the AI is thinking, Send turns into Stop.
 @Composable

@@ -52,6 +52,13 @@
     <string name="chat_error_service">The AI service is having trouble. Try again in a moment.</string>
     <string name="chat_error_timeout">The AI took too long to answer. Try again.</string>
     <string name="chat_error_network">Couldn’t reach the AI. Check your connection and try again.</string>
+    <string name="privacy_note">Questions are sent to an AI service · Privacy</string>
+    <string name="privacy_title">Where your questions go</string>
+    <string name="privacy_where">Your question and the earlier messages in this chat go to this app’s server in the EU (Google Cloud, Belgium). It passes them to an AI provider, currently Groq, which writes the answer.</string>
+    <string name="privacy_stored">There are no accounts and no tracking. Neither the app nor the server saves your questions; the server only counts requests per IP address for a day to enforce its limits.</string>
+    <string name="privacy_provider">The AI provider handles your question under its own privacy policy, so don’t share personal information in the chat.</string>
+    <string name="privacy_ok">OK</string>
+    <string name="privacy_full_policy">Full policy</string>
 
     <plurals name="episodes_count">
         <item quantity="one">%1$d episode</item>
