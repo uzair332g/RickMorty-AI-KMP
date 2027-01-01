@@ -3,6 +3,7 @@ plugins {
     // in each subproject's classloader
     alias(libs.plugins.androidApplication) apply false
     alias(libs.plugins.androidLibrary) apply false
+    alias(libs.plugins.androidKotlinMultiplatformLibrary) apply false
     alias(libs.plugins.composeHotReload) apply false
     alias(libs.plugins.composeMultiplatform) apply false
     alias(libs.plugins.composeCompiler) apply false
@@ -15,7 +16,7 @@ plugins {
 
 // Static analysis is set up once here and covers the app and the server (which is a separate build).
 // Rules for both tools are in .editorconfig and config/detekt/detekt.yml.
-val kotlinSources = listOf("composeApp/src", "server/src")
+val kotlinSources = listOf("androidApp/src", "composeApp/src", "server/src")
 
 spotless {
     kotlin {
@@ -28,7 +29,7 @@ spotless {
             .editorConfigOverride(mapOf("compose_allowed_composition_locals" to "LocalAppSpacing,LocalPortalAccent"))
     }
     kotlinGradle {
-        target("*.gradle.kts", "composeApp/*.gradle.kts", "server/*.gradle.kts")
+        target("*.gradle.kts", "androidApp/*.gradle.kts", "composeApp/*.gradle.kts", "server/*.gradle.kts")
         ktlint(libs.versions.ktlint.get())
     }
 }

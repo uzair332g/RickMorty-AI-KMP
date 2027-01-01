@@ -6,7 +6,7 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidApplication)
+    alias(libs.plugins.androidKotlinMultiplatformLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.composeHotReload)
@@ -21,9 +21,21 @@ kotlin {
         freeCompilerArgs.add("-Xexpect-actual-classes")
     }
 
-    androidTarget {
+    androidLibrary {
+        namespace = "io.github.uzair332g.rickmorty.shared"
+        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        minSdk = libs.versions.android.minSdk.get().toInt()
+
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
+        }
+
+        androidResources {
+            enable = true
+        }
+
+        withHostTest {
+            isIncludeAndroidResources = true
         }
     }
 
@@ -80,7 +92,7 @@ kotlin {
             implementation(libs.koog.agents.test)
             implementation(libs.compose.uiTest)
         }
-        androidUnitTest.dependencies {
+        getByName("androidHostTest").dependencies {
             implementation(libs.junit)
             implementation(libs.robolectric)
             implementation(libs.roborazzi)
@@ -107,50 +119,6 @@ kotlin {
             implementation(libs.ktor.client.darwin)
         }
     }
-}
-
-android {
-    namespace = "io.github.uzair332g.rickmorty"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
-
-    defaultConfig {
-        applicationId = "io.github.uzair332g.rickmorty"
-        minSdk = libs.versions.android.minSdk.get().toInt()
-        targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
-    }
-    packaging {
-        resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
-        }
-    }
-    buildFeatures {
-        buildConfig = true
-    }
-    buildTypes {
-        getByName("release") {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-        }
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    testOptions {
-        unitTests {
-            // Robolectric needs the merged Android resources to render Compose.
-            isIncludeAndroidResources = true
-            all { it.systemProperties["robolectric.pixelCopyRenderMode"] = "hardware" }
-        }
-    }
-}
-
-dependencies {
-    debugImplementation(libs.compose.uiTooling)
-    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
 // Android and desktop: one screenshot test per @Preview under the ui package (App/MainActivity previews need Koin
@@ -220,4 +188,14 @@ compose.desktop {
 // Request logging for `./gradlew :composeApp:run` only; packaged desktop apps don't log (see DebugBuild.jvm.kt).
 tasks.withType<JavaExec>().matching { it.name == "run" }.configureEach {
     systemProperty("rickmorty.debug", "true")
+}
+
+// Robolectric needs hardware pixelCopy to render Compose reliably.
+tasks.withType<Test>().matching { it.name.contains("HostTest") }.configureEach {
+    systemProperties["robolectric.pixelCopyRenderMode"] = "hardware"
+}
+
+// Keep commonMain implementation dependencies visible to androidHostTest compilation under com.android.kotlin.multiplatform.library.
+configurations.named("androidHostTestCompileClasspath").configure {
+    extendsFrom(configurations.getByName("commonMainImplementation"))
 }

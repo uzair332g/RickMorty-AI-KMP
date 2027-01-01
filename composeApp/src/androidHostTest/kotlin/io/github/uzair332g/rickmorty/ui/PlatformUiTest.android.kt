@@ -21,6 +21,8 @@ actual abstract class PlatformUiTest actual constructor() {
         val activity = ActivityInfo().apply {
             name = ComponentActivity::class.java.name
             packageName = context.packageName
+            // Match androidApp's manifest theme so tests don't lose vertical space to a default action bar.
+            theme = android.R.style.Theme_Material_Light_NoActionBar
         }
         shadowOf(context.packageManager).addOrUpdateActivity(activity)
     }

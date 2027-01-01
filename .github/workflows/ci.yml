@@ -57,10 +57,9 @@ jobs:
       - name: Build and test
         run: >
           ./gradlew --continue
-          :composeApp:assembleDebug
-          :composeApp:assembleRelease
-          :composeApp:verifyRoborazziDebug
-          :composeApp:testReleaseUnitTest
+          :androidApp:assembleDebug
+          :androidApp:assembleRelease
+          :composeApp:verifyRoborazziAndroidHostTest
           :composeApp:verifyRoborazziJvm
           :composeApp:verifyRoborazziIosSimulatorArm64
 

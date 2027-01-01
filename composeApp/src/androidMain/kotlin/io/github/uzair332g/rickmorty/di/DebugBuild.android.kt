@@ -1,5 +1,11 @@
 package io.github.uzair332g.rickmorty.di
 
-import io.github.uzair332g.rickmorty.BuildConfig
+private var debugBuild: Boolean = false
 
-internal actual val isDebugBuild: Boolean = BuildConfig.DEBUG
+/** Set from the Android Application entry point because KMP libraries do not generate BuildConfig. */
+fun setAndroidDebugBuild(isDebug: Boolean) {
+    debugBuild = isDebug
+}
+
+internal actual val isDebugBuild: Boolean
+    get() = debugBuild
