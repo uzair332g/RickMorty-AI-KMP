@@ -24,6 +24,7 @@ internal fun Throwable.toAssistantError(): AssistantError {
         status == TooManyRequests.value || status == PaymentRequired.value -> AssistantError.QuotaExceeded
         status == Unauthorized.value || status == Forbidden.value -> AssistantError.InvalidKey
         status == BadRequest.value && http.errorBody.orEmpty().contains("API_KEY_INVALID") -> AssistantError.InvalidKey
+        status == BadRequest.value -> AssistantError.ServiceUnavailable
         status >= InternalServerError.value -> AssistantError.ServiceUnavailable
         else -> AssistantError.Network
     }

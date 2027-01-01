@@ -104,10 +104,12 @@ private suspend fun Application.forward(
             call.respondBytes(response.bodyAsBytes(), ContentType.Application.Json)
             return
         }
-        // Only the status is passed on or logged: provider error texts can contain the key.
+        // Only the status and safe enum-like error code/type are logged: provider error texts can contain the key.
         val providerBody = response.bodyAsBytes().decodeToString()
-        log.warn("${provider.name} answered ${response.status.value}")
-        call.fail(statusForApp(response.status, providerBody))
+        val errorCode = safeErrorCode(providerBody)
+        val detail = errorCode?.let { " (code=$it)" }.orEmpty()
+        log.warn("${provider.name} answered ${response.status.value}$detail")
+        call.fail(statusForApp(response.status, providerBody, errorCode))
     } catch (_: HttpRequestTimeoutException) {
         log.warn("${provider.name} timed out")
         call.fail(HttpStatusCode.GatewayTimeout)
@@ -117,12 +119,26 @@ private suspend fun Application.forward(
     }
 }
 
-// A rejected key is the server's problem, not the user's, so the app sees an outage and can switch provider.
-private fun statusForApp(status: HttpStatusCode, body: String): HttpStatusCode {
+private val SAFE_ERROR_CODE = Regex("""^[a-zA-Z0-9_.-]{1,64}$""")
+
+// Reads only short enum-like error.code/error.type fields so logs stay useful without ever logging error.message.
+private fun safeErrorCode(body: String): String? {
+    val error = jsonObjectIn(body)?.get("error") as? JsonObject ?: return null
+    val raw = error["code"].textOrNull() ?: error["type"].textOrNull() ?: return null
+    return raw.takeIf { SAFE_ERROR_CODE.matches(it) }
+}
+
+// A rejected key or provider tool-call hiccup is not the user's fault, so map it to 502 for fallback.
+private fun statusForApp(status: HttpStatusCode, body: String, errorCode: String?): HttpStatusCode {
     val keyRejected = status == HttpStatusCode.Unauthorized || status == HttpStatusCode.Forbidden ||
         (status == HttpStatusCode.BadRequest && "API_KEY_INVALID" in body)
+    val toolUseFailed = status == HttpStatusCode.BadRequest && errorCode == "tool_use_failed"
     val isError = status.value >= HttpStatusCode.BadRequest.value
-    return if (keyRejected || !isError) HttpStatusCode.BadGateway else status
+    return if (keyRejected || toolUseFailed || !isError) {
+        HttpStatusCode.BadGateway
+    } else {
+        HttpStatusCode.fromValue(status.value)
+    }
 }
 
 private suspend fun ApplicationCall.bodyWithinLimit(): ByteArray? =
@@ -151,8 +167,10 @@ internal fun limitedGeminiBody(body: ByteArray): ByteArray? {
 
 private fun outputTokens(requested: Int?) = requested?.coerceAtMost(MAX_OUTPUT_TOKENS) ?: MAX_OUTPUT_TOKENS
 
-private fun jsonObjectIn(body: ByteArray): JsonObject? =
-    runCatching { Json.parseToJsonElement(body.decodeToString()) as? JsonObject }.getOrNull()
+private fun jsonObjectIn(body: ByteArray): JsonObject? = jsonObjectIn(body.decodeToString())
+
+private fun jsonObjectIn(body: String): JsonObject? =
+    runCatching { Json.parseToJsonElement(body) as? JsonObject }.getOrNull()
 
 private fun JsonElement?.textOrNull(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
 

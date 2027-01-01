@@ -164,4 +164,31 @@ class AiProxyTest {
             assertEquals(503, post(geminiPath, "{}").statusCode())
         }
     }
+
+    @Test
+    fun mapsToolUseFailedTo502AndNormalizesStatusDescriptions() {
+        val toolError = answering(
+            HttpStatusCode(400, ""),
+            """{"error":{"code":"tool_use_failed","message":"Failed with GROQ_SECRET"}}""",
+        )
+        withProxy(toolError) { post ->
+            val response = post(groqPath, groqBody)
+
+            assertEquals(502, response.statusCode())
+            assertTrue("Bad Gateway" in response.body(), response.body())
+            assertFalse("GROQ_SECRET" in response.body(), response.body())
+        }
+
+        val badRequest = answering(
+            HttpStatusCode(400, ""),
+            """{"error":{"message":"Invalid request with GROQ_SECRET"}}""",
+        )
+        withProxy(badRequest) { post ->
+            val response = post(groqPath, groqBody)
+
+            assertEquals(400, response.statusCode())
+            assertTrue("Bad Request" in response.body(), response.body())
+            assertFalse("GROQ_SECRET" in response.body(), response.body())
+        }
+    }
 }

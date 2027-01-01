@@ -18,6 +18,11 @@ class AssistantErrorMappingTest {
         assertEquals(AssistantError.QuotaExceeded, httpError(429).toAssistantError())
         assertEquals(AssistantError.QuotaExceeded, httpError(402).toAssistantError())
         assertEquals(AssistantError.InvalidKey, httpError(400, """{"reason": "API_KEY_INVALID"}""").toAssistantError())
+        assertEquals(AssistantError.ServiceUnavailable, httpError(400).toAssistantError())
+        assertEquals(
+            AssistantError.ServiceUnavailable,
+            httpError(400, """{"error":{"code":"tool_use_failed"}}""").toAssistantError(),
+        )
         assertEquals(AssistantError.ServiceUnavailable, httpError(503).toAssistantError())
         assertEquals(AssistantError.TooManySteps, AIAgentMaxNumberOfIterationsReachedException(20).toAssistantError())
         assertEquals(
