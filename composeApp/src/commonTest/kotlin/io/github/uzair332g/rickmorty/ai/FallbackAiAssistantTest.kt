@@ -60,4 +60,25 @@ class FallbackAiAssistantTest {
             assistant.ask("Hi").toList(),
         )
     }
+
+    // The live setup: both Groq models are tried first, and the proxy answers 503 for Gemini because it has no key.
+    @Test
+    fun unavailableProviderDoesNotHideAMoreSpecificError() = runTest {
+        for (error in listOf(AssistantError.QuotaExceeded, AssistantError.Timeout)) {
+            assertEquals(error, reportedError(error, error, AssistantError.ServiceUnavailable))
+            assertEquals(error, reportedError(AssistantError.ServiceUnavailable, error))
+        }
+        assertEquals(
+            AssistantError.ServiceUnavailable,
+            reportedError(AssistantError.ServiceUnavailable, AssistantError.ServiceUnavailable),
+        )
+    }
+
+    private suspend fun reportedError(vararg errors: AssistantError): AssistantError {
+        val failing = errors.map { error ->
+            FakeAiAssistant().apply { events = listOf(AssistantEvent.Failed(error)) }
+        }
+        val events = FallbackAiAssistant(failing).ask("Hi").toList()
+        return events.filterIsInstance<AssistantEvent.Failed>().single().error
+    }
 }

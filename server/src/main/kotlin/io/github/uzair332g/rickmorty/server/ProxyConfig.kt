@@ -10,11 +10,12 @@ class ProxyConfig(
 ) {
     companion object {
         private const val DEFAULT_PORT = 8080
-        private const val DEFAULT_CALLS_PER_CLIENT_PER_DAY = 60
-        private const val DEFAULT_CALLS_PER_DAY = 600
 
-        // One question can take several model calls (tool steps, fallback models).
-        private const val DEFAULT_CALLS_PER_CLIENT_PER_MINUTE = 20
+        // Groq's free plan allows 100 calls a day and 10 a minute for each of the two models (checked January 2027).
+        // A question usually takes 2-3 calls, so one client gets about 10 questions a day and can't use up the rest.
+        private const val DEFAULT_CALLS_PER_CLIENT_PER_DAY = 30
+        private const val DEFAULT_CALLS_PER_DAY = 200
+        private const val DEFAULT_CALLS_PER_CLIENT_PER_MINUTE = 10
 
         // Keys are trimmed because a secret pasted in a terminal often ends with a line break.
         fun from(env: Map<String, String>): ProxyConfig {

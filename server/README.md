@@ -39,9 +39,9 @@ Set with environment variables. A provider without a key answers `503`, and the 
 | --- | --- | --- |
 | `GROQ_API_KEY` | none | Turns on Groq |
 | `GEMINI_API_KEY` | none | Turns on Gemini |
-| `CALLS_PER_CLIENT_PER_DAY` | 60 | Model calls per client; a question usually takes 2-3 |
-| `CALLS_PER_DAY` | 600 | Model calls in total |
-| `CALLS_PER_CLIENT_PER_MINUTE` | 20 | Stops one client from using its day in a burst |
+| `CALLS_PER_CLIENT_PER_DAY` | 30 | Model calls per client; a question usually takes 2-3 |
+| `CALLS_PER_DAY` | 200 | Model calls in total |
+| `CALLS_PER_CLIENT_PER_MINUTE` | 10 | Stops one client from using its day in a burst |
 | `PORT` | 8080 | Set by Cloud Run |
 
 Numbers must be positive whole numbers; anything else stops the server at start with a message naming the variable.

@@ -47,7 +47,7 @@
     <string name="chat_tool_season">Searching the season…</string>
     <string name="chat_error_missing_key">The AI assistant isn’t available in this version of the app.</string>
     <string name="chat_error_invalid_key">The AI service couldn’t be reached with this version of the app. Try again later.</string>
-    <string name="chat_error_quota">The daily AI limit is used up. Try again later.</string>
+    <string name="chat_error_quota">The AI’s usage limit is reached for now. Try again later.</string>
     <string name="chat_error_too_many_steps">That question needed too many lookups. Try asking something more specific.</string>
     <string name="chat_error_service">The AI service is having trouble. Try again in a moment.</string>
     <string name="chat_error_timeout">The AI took too long to answer. Try again.</string>
